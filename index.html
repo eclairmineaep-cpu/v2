@@ -1,0 +1,3177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#080810">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Multivers Mine</title>
+    <!-- FAVICON SVG inline -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='bg' cx='50%25' cy='50%25' r='50%25'%3E%3Cstop offset='0%25' stop-color='%231a1a2e'/%3E%3Cstop offset='100%25' stop-color='%23080810'/%3E%3C/radialGradient%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23ffb700'/%3E%3Cstop offset='100%25' stop-color='%23ff7c00'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23bg)'/%3E%3Ctext x='32' y='46' font-family='Georgia,serif' font-weight='900' font-size='40' text-anchor='middle' fill='url(%23g)'%3EM%3C/text%3E%3Ccircle cx='50' cy='14' r='6' fill='%23ffb700' opacity='0.9'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:       #080810;
+            --surface:  #0e0e1a;
+            --surface2: #131320;
+            --border:   rgba(255,255,255,0.07);
+            --border2:  rgba(255,183,0,0.18);
+            --gold:     #ffb700;
+            --gold2:    #ff8c00;
+            --gold-glow:rgba(255,183,0,0.22);
+            --green:    #22d47a;
+            --red:      #ff4545;
+            --text:     #f0f0f5;
+            --muted:    #6b6b80;
+            --muted2:   #9898aa;
+            --player-bar:#ff8c00;
+            --r-sm: 8px;
+            --r-md: 14px;
+            --r-lg: 20px;
+            --r-xl: 28px;
+        }
+        *,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+        html { scroll-behavior:smooth; }
+        body {
+            font-family:'Outfit',sans-serif;
+            background:var(--bg);
+            color:var(--text);
+            overflow-x:hidden;
+            -webkit-font-smoothing:antialiased;
+            -moz-osx-font-smoothing:grayscale;
+        }
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover,
+        input:-webkit-autofill:focus {
+            -webkit-text-fill-color:#fff !important;
+            -webkit-box-shadow:0 0 0 1000px var(--surface) inset !important;
+        }
+        /* ── SCROLLBAR ── */
+        ::-webkit-scrollbar { width:4px; height:4px; }
+        ::-webkit-scrollbar-track { background:transparent; }
+        ::-webkit-scrollbar-thumb { background:rgba(255,183,0,0.25); border-radius:4px; }
+
+        /* ══════════════════════════════════════
+           VIEWS SYSTEM — ZERO BACKGROUND RENDERING
+        ═══════════════════════════════════════ */
+        .view {
+            display:none;
+            opacity:0;
+            transition:opacity .35s cubic-bezier(.4,0,.2,1);
+            will-change:opacity;
+        }
+        .view.active-flex  { display:flex;  opacity:1; }
+        .view.active-block { display:block; opacity:1; }
+        .view.active-grid  { display:grid;  opacity:1; }
+
+        /* ══════════════════════════════════════
+           ANIMATIONS
+        ═══════════════════════════════════════ */
+        @keyframes fadeUp {
+            from { opacity:0; transform:translateY(14px); }
+            to   { opacity:1; transform:translateY(0); }
+        }
+        @keyframes scaleIn {
+            from { opacity:0; transform:scale(.94); }
+            to   { opacity:1; transform:scale(1); }
+        }
+        @keyframes spinRing {
+            to { transform:rotate(360deg); }
+        }
+        @keyframes pulse {
+            0%,100% { opacity:1; }
+            50%      { opacity:.5; }
+        }
+        @keyframes shimmer {
+            0%   { background-position:-200% 0; }
+            100% { background-position:200% 0; }
+        }
+        .anim-fade-up { animation: fadeUp .42s cubic-bezier(.4,0,.2,1) both; }
+        .anim-scale-in { animation: scaleIn .3s cubic-bezier(.34,1.56,.64,1) both; }
+
+        /* ══════════════════════════════════════
+           AUTH PAGE
+        ═══════════════════════════════════════ */
+        #view-auth {
+            min-height:100vh;
+            justify-content:center;
+            align-items:center;
+            padding:24px;
+            background:
+                radial-gradient(ellipse 80% 60% at 50% -10%, rgba(255,183,0,.12), transparent),
+                radial-gradient(ellipse 60% 40% at 80% 100%, rgba(255,100,0,.07), transparent),
+                var(--bg);
+        }
+        .auth-wrap {
+            width:100%;
+            max-width:380px;
+            animation: fadeUp .5s cubic-bezier(.4,0,.2,1) both;
+        }
+        .auth-logo {
+            text-align:center;
+            margin-bottom:32px;
+        }
+        .auth-logo-mark {
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            width:56px; height:56px;
+            background:linear-gradient(135deg,var(--gold),var(--gold2));
+            border-radius:16px;
+            font-family:'Playfair Display',serif;
+            font-weight:900;
+            font-size:1.8rem;
+            color:#000;
+            box-shadow:0 8px 24px var(--gold-glow);
+            margin-bottom:14px;
+        }
+        .auth-logo h1 {
+            font-family:'Playfair Display',serif;
+            font-size:1.6rem;
+            font-weight:700;
+            color:#fff;
+            letter-spacing:.5px;
+        }
+        .auth-logo h1 span { color:var(--gold); }
+        .auth-logo p { font-size:.8rem; color:var(--muted); margin-top:4px; letter-spacing:.5px; text-transform:uppercase; }
+        .auth-card {
+            background:var(--surface);
+            border:1px solid var(--border);
+            border-radius:var(--r-xl);
+            padding:32px 28px;
+            box-shadow:0 24px 64px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.04) inset;
+        }
+        .auth-card h2 {
+            font-size:1.15rem;
+            font-weight:700;
+            margin-bottom:24px;
+            color:var(--text);
+        }
+        .auth-card h2 span { color:var(--gold); }
+        .auth-group { margin-bottom:16px; }
+        .auth-group label { display:block; font-size:.75rem; font-weight:600; color:var(--muted2); text-transform:uppercase; letter-spacing:.6px; margin-bottom:7px; }
+        .auth-input {
+            width:100%;
+            background:var(--bg);
+            border:1.5px solid var(--border);
+            border-radius:var(--r-sm);
+            padding:13px 15px;
+            color:#fff;
+            font-family:'Outfit',sans-serif;
+            font-size:.95rem;
+            transition:border-color .2s, box-shadow .2s;
+            outline:none;
+        }
+        .auth-input:focus {
+            border-color:var(--gold);
+            box-shadow:0 0 0 3px var(--gold-glow);
+        }
+        .btn-prime {
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            gap:8px;
+            width:100%;
+            background:linear-gradient(135deg,var(--gold),var(--gold2));
+            color:#000;
+            border:none;
+            padding:14px;
+            border-radius:var(--r-sm);
+            font-family:'Outfit',sans-serif;
+            font-size:.95rem;
+            font-weight:700;
+            cursor:pointer;
+            margin-top:8px;
+            transition:opacity .2s, transform .15s;
+            box-shadow:0 4px 20px var(--gold-glow);
+        }
+        .btn-prime:hover { opacity:.9; transform:translateY(-1px); }
+        .btn-prime:active { transform:translateY(0); }
+        .auth-toggle {
+            text-align:center;
+            margin-top:20px;
+            font-size:.82rem;
+            color:var(--muted);
+            cursor:pointer;
+            user-select:none;
+        }
+        .auth-toggle span { color:var(--gold); font-weight:700; }
+        .auth-toggle:hover span { text-decoration:underline; }
+        .auth-input-wrap {
+            position:relative;
+            display:flex;
+            align-items:center;
+        }
+        .auth-input-wrap .auth-input { padding-right:44px; }
+        .btn-eye {
+            position:absolute;
+            right:13px;
+            background:none;
+            border:none;
+            cursor:pointer;
+            color:var(--muted);
+            font-size:1rem;
+            padding:4px;
+            line-height:1;
+            transition:color .2s;
+            display:flex;
+            align-items:center;
+        }
+        .btn-eye:hover { color:var(--gold); }
+        .auth-forgot {
+            text-align:right;
+            margin-top:7px;
+            font-size:.75rem;
+            color:var(--muted);
+            cursor:pointer;
+            user-select:none;
+            display:none;
+        }
+        .auth-forgot span { color:var(--gold); font-weight:600; }
+        .auth-forgot:hover span { text-decoration:underline; }
+        .auth-forgot.visible { display:block; }
+        /* Modal mot de passe oublié */
+        .forgot-modal-overlay {
+            display:none;
+            position:fixed;
+            inset:0;
+            background:rgba(0,0,0,.75);
+            z-index:9000;
+            align-items:center;
+            justify-content:center;
+            padding:24px;
+        }
+        .forgot-modal-overlay.open { display:flex; }
+        .forgot-modal-card {
+            background:var(--surface2);
+            border:1px solid var(--border2);
+            border-radius:var(--r-xl);
+            padding:30px 28px;
+            width:100%;
+            max-width:360px;
+            animation: scaleIn .3s cubic-bezier(.34,1.56,.64,1) both;
+        }
+        .forgot-modal-card h3 {
+            font-family:'Playfair Display',serif;
+            font-size:1.1rem; font-weight:700; color:#fff;
+            margin-bottom:6px;
+        }
+        .forgot-modal-card p {
+            font-size:.78rem; color:var(--muted);
+            margin-bottom:20px; line-height:1.5;
+        }
+        .forgot-modal-card .auth-group { margin-bottom:14px; }
+        .btn-forgot-cancel {
+            width:100%;
+            background:transparent; color:var(--muted);
+            border:1px solid var(--border); padding:11px;
+            border-radius:var(--r-sm); font-family:'Outfit',sans-serif;
+            font-weight:600; font-size:.82rem; cursor:pointer;
+            margin-top:8px; transition:border-color .2s;
+        }
+        .btn-forgot-cancel:hover { border-color:var(--gold); color:var(--text); }
+
+        /* ══════════════════════════════════════
+           HOME PAGE
+        ═══════════════════════════════════════ */
+        #view-home {
+            min-height:100vh;
+            flex-direction:column;
+            align-items:center;
+            padding:0 0 60px;
+            background:
+                radial-gradient(ellipse 70% 40% at 50% -5%, rgba(255,183,0,.09), transparent),
+                var(--bg);
+        }
+
+        /* ── TOP NAV BAR ── */
+        .home-topbar {
+            display:none;
+            width:100%;
+            padding:16px 5%;
+            align-items:center;
+            justify-content:flex-end;
+            gap:10px;
+            position:sticky;
+            top:0;
+            z-index:100;
+            background:linear-gradient(to bottom, rgba(8,8,16,.95) 0%, rgba(8,8,16,0) 100%);
+            backdrop-filter:blur(12px);
+            -webkit-backdrop-filter:blur(12px);
+        }
+        .home-topbar.visible { display:flex; }
+        .nav-pill {
+            display:flex;
+            align-items:center;
+            gap:7px;
+            padding:7px 14px;
+            background:rgba(255,255,255,.04);
+            border:1px solid var(--border);
+            border-radius:50px;
+            font-size:.78rem;
+            font-weight:600;
+            color:var(--text);
+            cursor:pointer;
+            transition:all .2s;
+            backdrop-filter:blur(8px);
+            white-space:nowrap;
+            position:relative;
+        }
+        .nav-pill:hover { border-color:var(--gold); background:rgba(255,183,0,.06); }
+        .nav-pill .badge {
+            background:linear-gradient(135deg,var(--gold),var(--gold2));
+            color:#000;
+            font-size:.6rem;
+            font-weight:800;
+            padding:2px 6px;
+            border-radius:20px;
+            min-width:18px;
+            text-align:center;
+        }
+
+        /* ── NOTIFICATION PANEL ── */
+        .notif-dot {
+            position:absolute;
+            top:3px; right:3px;
+            width:8px; height:8px;
+            background:var(--red);
+            border-radius:50%;
+            border:2px solid var(--bg);
+            display:none;
+        }
+        .notif-dot.on { display:block; }
+        .notif-panel {
+            display:none;
+            position:absolute;
+            top:calc(100% + 10px);
+            right:0;
+            width:300px;
+            background:var(--surface2);
+            border:1px solid var(--border);
+            border-radius:var(--r-md);
+            padding:14px;
+            box-shadow:0 20px 50px rgba(0,0,0,.7);
+            z-index:300;
+            animation: fadeUp .2s ease-out both;
+        }
+        .notif-panel.open { display:block; }
+        .notif-hdr {
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            margin-bottom:12px;
+        }
+        .notif-hdr-title { font-size:.78rem; font-weight:700; color:var(--gold); text-transform:uppercase; letter-spacing:.5px; }
+        .btn-notif-clear { background:none; border:none; color:var(--muted); font-size:.72rem; font-weight:600; cursor:pointer; font-family:'Outfit',sans-serif; }
+        .btn-notif-clear:hover { color:var(--text); }
+        .notif-list { display:flex; flex-direction:column; gap:8px; max-height:320px; overflow-y:auto; }
+        .notif-item {
+            display:flex; gap:10px; align-items:flex-start;
+            padding:10px;
+            background:rgba(255,255,255,.03);
+            border:1px solid transparent;
+            border-radius:10px;
+            cursor:default;
+        }
+        .notif-item.unread { border-color:var(--border2); background:rgba(255,183,0,.04); }
+        .notif-item img { width:34px; height:48px; object-fit:cover; border-radius:5px; flex-shrink:0; }
+        .notif-item-body { flex:1; }
+        .notif-item-title { font-size:.75rem; font-weight:700; color:var(--text); margin-bottom:2px; line-height:1.3; }
+        .notif-item-msg { font-size:.68rem; color:var(--green); font-weight:600; }
+        .notif-item-date { font-size:.62rem; color:var(--muted); margin-top:3px; }
+        .notif-empty { text-align:center; color:var(--muted); font-size:.8rem; padding:20px 0; }
+
+        /* ── PROFILE DROPDOWN ── */
+        .profile-btn {
+            display:flex;
+            align-items:center;
+            gap:9px;
+            padding:6px 12px 6px 7px;
+            background:rgba(255,255,255,.04);
+            border:1px solid var(--border);
+            border-radius:50px;
+            cursor:pointer;
+            transition:all .2s;
+            backdrop-filter:blur(8px);
+        }
+        .profile-btn:hover { border-color:var(--gold); }
+        .avatar {
+            width:30px; height:30px;
+            border-radius:50%;
+            background:linear-gradient(135deg,var(--gold),var(--gold2));
+            color:#000;
+            font-weight:800;
+            font-size:.9rem;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            flex-shrink:0;
+        }
+        .profile-name { font-size:.82rem; font-weight:600; color:var(--text); }
+        .profile-chev { font-size:.55rem; color:var(--muted); transition:transform .2s; }
+        .profile-chev.up { transform:rotate(180deg); }
+        .profile-dropdown {
+            display:none;
+            position:absolute;
+            top:calc(100% + 10px);
+            right:0;
+            width:200px;
+            background:var(--surface2);
+            border:1px solid var(--border);
+            border-radius:var(--r-md);
+            padding:8px;
+            box-shadow:0 20px 50px rgba(0,0,0,.7);
+            z-index:300;
+            animation: fadeUp .2s ease-out both;
+        }
+        .profile-dropdown.open { display:block; }
+        .dd-info { padding:10px 12px; border-bottom:1px solid var(--border); margin-bottom:6px; }
+        .dd-status { font-size:.62rem; color:var(--gold); font-weight:800; text-transform:uppercase; letter-spacing:.5px; }
+        .dd-sub { font-size:.7rem; color:var(--muted); margin-top:2px; }
+        .dd-btn {
+            display:flex;
+            align-items:center;
+            gap:8px;
+            width:100%;
+            background:transparent;
+            border:none;
+            padding:10px 12px;
+            border-radius:8px;
+            font-family:'Outfit',sans-serif;
+            font-size:.82rem;
+            font-weight:600;
+            cursor:pointer;
+            text-align:left;
+            transition:background .15s;
+        }
+        .dd-btn-admin { color:var(--gold); }
+        .dd-btn-admin:hover { background:rgba(255,183,0,.08); }
+        .dd-btn-logout { color:var(--red); }
+        .dd-btn-logout:hover { background:rgba(255,69,58,.08); }
+
+        /* ── HOME HERO ── */
+        .home-hero {
+            width:100%;
+            max-width:640px;
+            margin:0 auto;
+            padding:60px 24px 40px;
+            text-align:center;
+        }
+        .hero-badge {
+            display:inline-flex;
+            align-items:center;
+            gap:6px;
+            background:rgba(255,183,0,.08);
+            border:1px solid var(--border2);
+            padding:5px 14px;
+            border-radius:50px;
+            font-size:.72rem;
+            font-weight:700;
+            color:var(--gold);
+            text-transform:uppercase;
+            letter-spacing:.8px;
+            margin-bottom:22px;
+        }
+        .hero-title {
+            font-family:'Playfair Display',serif;
+            font-size:clamp(2.2rem,7vw,3.5rem);
+            font-weight:900;
+            line-height:1.05;
+            color:#fff;
+            margin-bottom:12px;
+            letter-spacing:-.5px;
+        }
+        .hero-title span { color:var(--gold); }
+        .hero-sub { font-size:.9rem; color:var(--muted2); margin-bottom:36px; line-height:1.6; }
+
+        /* ── SEARCH INPUT ── */
+        .search-wrapper {
+            position:relative;
+            width:100%;
+            max-width:540px;
+            margin:0 auto 28px;
+        }
+        .search-box {
+            display:flex;
+            align-items:center;
+            background:var(--surface);
+            border:1.5px solid var(--border2);
+            border-radius:var(--r-lg);
+            padding:6px 6px 6px 20px;
+            transition:border-color .2s, box-shadow .2s;
+        }
+        .search-box:focus-within {
+            border-color:var(--gold);
+            box-shadow:0 0 0 3px var(--gold-glow);
+        }
+        .search-box input {
+            flex:1;
+            background:transparent;
+            border:none;
+            outline:none;
+            color:#fff;
+            font-family:'Outfit',sans-serif;
+            font-size:.95rem;
+            padding:8px 0;
+            min-width:0;
+        }
+        .search-box input::placeholder { color:var(--muted); }
+        .btn-search {
+            background:linear-gradient(135deg,var(--gold),var(--gold2));
+            color:#000;
+            border:none;
+            padding:11px 22px;
+            border-radius:12px;
+            font-family:'Outfit',sans-serif;
+            font-size:.88rem;
+            font-weight:700;
+            cursor:pointer;
+            white-space:nowrap;
+            flex-shrink:0;
+            transition:opacity .2s;
+        }
+        .btn-search:hover { opacity:.9; }
+
+        /* ── TOP 10 ── */
+        .tops-zone {
+            width:100%;
+            max-width:580px;
+            margin:0 auto;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            gap:14px;
+        }
+        .countdown-chip {
+            font-size:.78rem;
+            font-weight:700;
+            color:var(--gold);
+            background:rgba(255,183,0,.08);
+            border:1px solid var(--border2);
+            padding:6px 16px;
+            border-radius:50px;
+            letter-spacing:.3px;
+        }
+        .btn-toggle-tops {
+            background:transparent;
+            border:1px solid var(--border);
+            color:var(--muted2);
+            padding:11px 28px;
+            border-radius:50px;
+            font-family:'Outfit',sans-serif;
+            font-size:.88rem;
+            font-weight:600;
+            cursor:pointer;
+            width:100%;
+            transition:all .2s;
+        }
+        .btn-toggle-tops:hover { border-color:var(--gold); color:var(--gold); }
+        .tops-tabs {
+            display:none;
+            width:100%;
+            background:var(--surface);
+            border:1px solid var(--border);
+            border-radius:50px;
+            padding:5px;
+            gap:4px;
+        }
+        .tops-tabs.visible { display:flex; }
+        .top-tab {
+            flex:1;
+            padding:9px;
+            border-radius:40px;
+            text-align:center;
+            font-size:.82rem;
+            font-weight:600;
+            color:var(--muted);
+            cursor:pointer;
+            transition:all .2s;
+        }
+        .top-tab.active { background:linear-gradient(135deg,var(--gold),var(--gold2)); color:#000; font-weight:700; }
+
+        /* ── TOP ROWS ── */
+        .tops-content { width:100%; }
+        .top-section { display:none; margin-bottom:32px; }
+        .top-section.active { display:block; }
+        .top-section-title {
+            font-size:1rem;
+            font-weight:700;
+            color:#fff;
+            margin-bottom:16px;
+            padding-left:14px;
+            border-left:3px solid var(--gold);
+        }
+        .row-scroller {
+            display:flex;
+            overflow-x:auto;
+            gap:36px;
+            padding:16px 0 16px 52px;
+            scrollbar-width:none;
+            pointer-events:none;
+        }
+        .row-scroller::-webkit-scrollbar { display:none; }
+        .netflix-card {
+            position:relative;
+            flex:0 0 auto;
+            width:150px;
+            height:216px;
+            border-radius:10px;
+            cursor:default;
+        }
+        .netflix-poster {
+            width:100%; height:100%;
+            object-fit:cover;
+            border-radius:10px;
+            border:1px solid rgba(255,255,255,.07);
+            background:var(--surface);
+        }
+        .netflix-num {
+            font-family:'Playfair Display',serif;
+            font-size:6rem;
+            font-weight:900;
+            position:absolute;
+            left:-42px;
+            bottom:-18px;
+            z-index:5;
+            background:linear-gradient(180deg,#fff 30%,rgba(255,255,255,.35) 100%);
+            -webkit-background-clip:text;
+            -webkit-text-fill-color:transparent;
+            background-clip:text;
+            filter:drop-shadow(2px 4px 6px rgba(0,0,0,.9));
+            line-height:.8;
+            letter-spacing:-4px;
+            user-select:none;
+        }
+        .pct-badge {
+            position:absolute;
+            top:8px; right:8px;
+            background:rgba(8,8,16,.85);
+            border:1px solid var(--green);
+            color:var(--green);
+            padding:3px 7px;
+            font-size:.68rem;
+            font-weight:700;
+            border-radius:5px;
+            z-index:6;
+        }
+
+        /* ══════════════════════════════════════
+           DETAILS PAGE
+        ═══════════════════════════════════════ */
+        #view-details {
+            min-height:100vh;
+            flex-direction:column;
+            background-size:cover;
+            background-position:center 20%;
+            background-attachment:fixed;
+            position:relative;
+            padding-bottom:60px;
+        }
+        #view-details::before {
+            content:'';
+            position:fixed;
+            top:0; left:0; right:0; bottom:0;
+            background:linear-gradient(to bottom,
+                rgba(8,8,16,.55) 0%,
+                rgba(8,8,16,.82) 35%,
+                rgba(8,8,16,.97) 70%,
+                var(--bg) 100%);
+            z-index:1;
+            pointer-events:none;
+        }
+        .details-nav {
+            position:relative;
+            z-index:2;
+            padding:22px 5%;
+            display:flex;
+            align-items:center;
+        }
+        .btn-back {
+            display:inline-flex;
+            align-items:center;
+            gap:7px;
+            background:rgba(255,255,255,.06);
+            border:1px solid var(--border);
+            color:var(--text);
+            font-family:'Outfit',sans-serif;
+            font-size:.8rem;
+            font-weight:600;
+            padding:8px 16px;
+            border-radius:8px;
+            cursor:pointer;
+            transition:all .2s;
+            letter-spacing:.3px;
+        }
+        .btn-back:hover { border-color:var(--gold); background:rgba(255,183,0,.06); }
+        .details-body {
+            position:relative;
+            z-index:2;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            text-align:center;
+            padding:8px 5% 40px;
+            max-width:780px;
+            margin:0 auto;
+            width:100%;
+        }
+        .det-poster-wrap {
+            width:180px; height:256px;
+            border-radius:var(--r-md);
+            overflow:hidden;
+            box-shadow:0 20px 50px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.08);
+            margin-bottom:28px;
+            flex-shrink:0;
+        }
+        .det-poster-wrap img { width:100%; height:100%; object-fit:cover; background:var(--surface); }
+        .det-title {
+            font-family:'Playfair Display',serif;
+            font-size:clamp(1.6rem,5vw,2.4rem);
+            font-weight:900;
+            color:#fff;
+            margin-bottom:14px;
+            text-shadow:0 4px 16px rgba(0,0,0,.6);
+            line-height:1.1;
+        }
+        .meta-row {
+            display:flex;
+            gap:8px;
+            justify-content:center;
+            flex-wrap:wrap;
+            margin-bottom:20px;
+        }
+        .meta-chip {
+            background:rgba(255,255,255,.07);
+            color:var(--muted2);
+            padding:5px 13px;
+            border-radius:6px;
+            font-size:.76rem;
+            font-weight:600;
+            border:1px solid var(--border);
+        }
+        .meta-chip.gold { background:rgba(255,183,0,.12); color:var(--gold); border-color:var(--border2); }
+        .genres-row { display:flex; gap:7px; flex-wrap:wrap; justify-content:center; margin-bottom:28px; }
+        .genre-tag {
+            background:rgba(8,8,16,.65);
+            border:1px solid rgba(255,255,255,.12);
+            color:#ddd;
+            padding:5px 14px;
+            border-radius:20px;
+            font-size:.75rem;
+            font-weight:500;
+            backdrop-filter:blur(4px);
+        }
+
+        /* ── RESUME BLOCK ── */
+        .resume-block {
+            display:none;
+            width:100%;
+            max-width:480px;
+            background:linear-gradient(135deg,rgba(14,14,26,.98),rgba(20,20,36,.98));
+            border:1px solid rgba(255,149,0,.35);
+            border-radius:var(--r-md);
+            padding:16px;
+            margin:0 auto 24px;
+            box-shadow:0 8px 28px rgba(255,149,0,.12);
+        }
+        .resume-inner { display:flex; gap:14px; align-items:center; text-align:left; }
+        .resume-thumb { width:60px; height:88px; border-radius:7px; overflow:hidden; flex-shrink:0; background:#000; border:1px solid var(--border); }
+        .resume-thumb img { width:100%; height:100%; object-fit:cover; }
+        .resume-info { flex:1; }
+        .resume-text { font-size:.85rem; font-weight:600; color:var(--text); line-height:1.3; margin-bottom:8px; }
+        .resume-bar-bg { width:100%; height:4px; background:rgba(255,255,255,.12); border-radius:3px; overflow:hidden; margin-bottom:10px; }
+        .resume-bar-fill { height:100%; background:linear-gradient(90deg,var(--player-bar),var(--gold)); border-radius:3px; transition:width .3s; }
+        .resume-btns { display:flex; gap:8px; }
+        .btn-resume { flex:2; background:var(--player-bar); color:#000; border:none; padding:9px; font-size:.8rem; font-weight:700; border-radius:7px; cursor:pointer; font-family:'Outfit',sans-serif; transition:opacity .2s; }
+        .btn-resume:hover { opacity:.85; }
+        .btn-resume-del { flex:1; background:rgba(255,69,58,.1); color:var(--red); border:1px solid rgba(255,69,58,.2); padding:9px; font-size:.8rem; font-weight:700; border-radius:7px; cursor:pointer; font-family:'Outfit',sans-serif; transition:all .2s; }
+        .btn-resume-del:hover { background:rgba(255,69,58,.2); }
+
+        /* ── PLAY BUTTON ── */
+        .play-zone { width:100%; max-width:340px; margin:0 auto 20px; }
+        .btn-play {
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            gap:10px;
+            width:100%;
+            background:linear-gradient(135deg,var(--gold),var(--gold2));
+            color:#000;
+            border:none;
+            padding:17px;
+            border-radius:var(--r-sm);
+            font-family:'Outfit',sans-serif;
+            font-size:1rem;
+            font-weight:800;
+            cursor:pointer;
+            box-shadow:0 6px 24px var(--gold-glow);
+            transition:all .2s;
+            letter-spacing:.3px;
+        }
+        .btn-play:hover { opacity:.9; transform:translateY(-2px); box-shadow:0 10px 32px var(--gold-glow); }
+
+        /* ── VOTING ── */
+        .voting-box {
+            width:100%;
+            max-width:680px;
+            background:rgba(14,14,26,.85);
+            border:1px solid var(--border);
+            border-radius:var(--r-md);
+            padding:20px;
+            margin:0 auto 32px;
+            backdrop-filter:blur(8px);
+        }
+        .voting-info { font-size:.85rem; font-weight:600; margin-bottom:12px; }
+        .voting-info span { color:var(--gold); }
+        .stars-row { display:flex; justify-content:center; gap:5px; flex-wrap:wrap; }
+        .star-btn { font-size:1.5rem; color:rgba(255,255,255,.15); cursor:pointer; transition:color .12s, transform .12s; user-select:none; }
+        .star-btn.on { color:var(--gold); }
+        .star-btn:hover { transform:scale(1.2); }
+
+        /* ── SYNOPSIS ── */
+        .synopsis {
+            max-width:660px;
+            margin:0 auto 36px;
+            font-size:.9rem;
+            line-height:1.7;
+            color:#ccccd5;
+            text-align:left;
+        }
+        .section-hdr {
+            font-size:.95rem;
+            font-weight:700;
+            color:#fff;
+            margin-bottom:14px;
+            padding-left:12px;
+            border-left:3px solid var(--gold);
+        }
+
+        /* ── SERIES BROWSER ── */
+        .series-zone { width:100%; max-width:680px; margin:0 auto 36px; text-align:left; }
+        .season-tabs { display:flex; gap:7px; overflow-x:auto; padding-bottom:10px; margin-bottom:20px; scrollbar-width:none; }
+        .season-tabs::-webkit-scrollbar { display:none; }
+        .s-tab { background:var(--surface2); padding:9px 16px; border-radius:7px; cursor:pointer; font-weight:600; color:var(--muted); font-size:.82rem; white-space:nowrap; border:1px solid var(--border); transition:all .2s; }
+        .s-tab.active { background:linear-gradient(135deg,var(--gold),var(--gold2)); color:#000; border-color:transparent; }
+        .episodes-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px; opacity:1; transition:opacity .2s; }
+        .ep-card { background:var(--surface); border:2px solid transparent; border-radius:8px; overflow:hidden; cursor:pointer; transition:border-color .15s, transform .15s, box-shadow .15s; }
+        .ep-card:hover { transform:translateY(-2px); border-color:rgba(255,183,0,.3); box-shadow:0 8px 20px rgba(0,0,0,.4); }
+        .ep-card.playing { border-color:var(--gold2); box-shadow:0 0 16px rgba(255,140,0,.4); }
+        .ep-img { width:100%; height:106px; background:#000; }
+        .ep-img img { width:100%; height:100%; object-fit:cover; }
+        .ep-label { padding:9px 10px; font-weight:700; font-size:.76rem; color:var(--muted2); }
+
+        /* ── TRAILER ── */
+        .trailer-zone { width:100%; max-width:680px; margin:0 auto 36px; }
+        .trailer-frame { width:100%; aspect-ratio:16/9; background:#000; border-radius:var(--r-md); overflow:hidden; border:1px solid var(--border); box-shadow:0 12px 32px rgba(0,0,0,.5); }
+        .trailer-frame iframe { width:100%; height:100%; border:none; display:block; }
+
+        /* ══════════════════════════════════════
+           SOURCE CHOOSER MODAL
+        ═══════════════════════════════════════ */
+        .modal-overlay {
+            display:none;
+            position:fixed;
+            inset:0;
+            background:rgba(8,8,16,.92);
+            backdrop-filter:blur(10px);
+            -webkit-backdrop-filter:blur(10px);
+            z-index:500;
+            align-items:center;
+            justify-content:center;
+            padding:20px;
+        }
+        .modal-overlay.open { display:flex; }
+        .modal-card {
+            background:var(--surface2);
+            border:1px solid var(--border2);
+            border-radius:var(--r-xl);
+            padding:36px 30px;
+            width:100%;
+            max-width:400px;
+            box-shadow:0 30px 80px rgba(0,0,0,.8);
+            animation: scaleIn .3s cubic-bezier(.34,1.56,.64,1) both;
+        }
+        .modal-card h3 { font-family:'Playfair Display',serif; font-size:1.2rem; font-weight:700; margin-bottom:8px; }
+        .modal-card p { font-size:.82rem; color:var(--muted); margin-bottom:26px; line-height:1.5; }
+        .src-btn {
+            width:100%;
+            background:transparent;
+            border:1px solid var(--border);
+            border-radius:var(--r-sm);
+            padding:15px 18px;
+            color:var(--text);
+            font-family:'Outfit',sans-serif;
+            font-size:.9rem;
+            font-weight:600;
+            cursor:pointer;
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            margin-bottom:10px;
+            transition:all .2s;
+        }
+        .src-btn:hover:not(:disabled) { border-color:var(--gold); background:rgba(255,183,0,.03); }
+        .src-btn:disabled { opacity:.35; cursor:not-allowed; }
+        .src-pill { font-size:.7rem; font-weight:800; padding:3px 9px; border-radius:5px; text-transform:uppercase; letter-spacing:.5px; }
+        .src-pill.ok { background:rgba(34,212,122,.15); color:var(--green); border:1px solid rgba(34,212,122,.2); }
+        .src-pill.ko { background:rgba(255,69,58,.12); color:var(--red); border:1px solid rgba(255,69,58,.2); }
+        .modal-cancel-btn { display:block; width:100%; background:transparent; color:var(--muted); border:none; margin-top:18px; font-family:'Outfit',sans-serif; font-size:.82rem; font-weight:600; cursor:pointer; letter-spacing:.5px; }
+        .modal-cancel-btn:hover { color:var(--text); }
+
+        /* ══════════════════════════════════════
+           THEATER / PLAYER
+        ═══════════════════════════════════════ */
+        #view-theater {
+            position:fixed;
+            inset:0;
+            background:#000;
+            z-index:800;
+            display:none; /* managed by JS directly */
+            flex-direction:column;
+            align-items:center;
+            justify-content:center;
+        }
+        .p-wrap {
+            width:100%; height:100%;
+            position:relative;
+            background:#000;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+        }
+        .p-wrap video {
+            width:100%; height:100%;
+            object-fit:contain;
+            /* Critical: allow preload but only decode on play */
+        }
+        /* SPINNER */
+        .p-spinner {
+            position:absolute;
+            width:52px; height:52px;
+            border:3px solid rgba(255,140,0,.15);
+            border-top-color:var(--player-bar);
+            border-radius:50%;
+            animation:spinRing .75s linear infinite;
+            z-index:810;
+            display:none;
+            pointer-events:none;
+        }
+        /* BUFFER INDICATOR */
+        .p-buffer-info {
+            position:absolute;
+            bottom:50%;
+            transform:translateY(50%);
+            background:rgba(8,8,16,.75);
+            color:var(--muted2);
+            font-size:.75rem;
+            padding:6px 14px;
+            border-radius:20px;
+            z-index:811;
+            display:none;
+            pointer-events:none;
+        }
+        /* OVERLAYS */
+        .p-top {
+            position:absolute; top:0; left:0; right:0;
+            background:linear-gradient(to bottom,rgba(0,0,0,.85),transparent);
+            padding:22px 24px;
+            display:flex;
+            align-items:center;
+            gap:16px;
+            z-index:810;
+            transition:opacity .3s;
+        }
+        .p-bottom {
+            position:absolute; bottom:0; left:0; right:0;
+            background:linear-gradient(to top,rgba(0,0,0,.95) 0%,rgba(0,0,0,.5) 65%,transparent 100%);
+            padding:28px 22px 22px;
+            z-index:810;
+            transition:opacity .3s;
+        }
+        .ui-hidden .p-top,
+        .ui-hidden .p-bottom { opacity:0; pointer-events:none; }
+        .p-title { font-weight:700; font-size:.95rem; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        /* TIMELINE */
+        .p-timeline {
+            width:100%; height:4px;
+            background:rgba(255,255,255,.2);
+            border-radius:3px;
+            cursor:pointer;
+            margin-bottom:16px;
+            position:relative;
+            transition:height .15s;
+        }
+        .p-timeline:hover { height:6px; }
+        .p-timeline-fill { height:100%; background:var(--player-bar); border-radius:3px; pointer-events:none; }
+        /* CONTROLS */
+        .p-controls { display:flex; justify-content:space-between; align-items:center; }
+        .p-ctrl-l, .p-ctrl-r { display:flex; align-items:center; gap:18px; }
+        .p-btn {
+            background:transparent; border:none; color:#fff;
+            font-size:1.2rem; cursor:pointer;
+            display:flex; align-items:center; justify-content:center;
+            padding:4px;
+            transition:opacity .15s;
+        }
+        .p-btn:hover { opacity:.8; }
+        .p-skip {
+            width:36px; height:36px;
+            border-radius:50%;
+            background:rgba(255,255,255,.09);
+            border:1px solid rgba(255,255,255,.12);
+            transition:background .2s;
+        }
+        .p-skip:hover { background:rgba(255,255,255,.18); }
+        .p-skip svg { width:22px; height:22px; fill:#fff; }
+        .p-time { font-size:.8rem; font-weight:500; color:#e5e5ea; letter-spacing:.3px; }
+        .p-next {
+            display:none;
+            background:rgba(255,183,0,.12);
+            color:var(--gold);
+            border:1px solid rgba(255,183,0,.25);
+            padding:5px 12px;
+            border-radius:6px;
+            font-size:.76rem;
+            font-weight:700;
+            font-family:'Outfit',sans-serif;
+            cursor:pointer;
+        }
+        .p-vol {
+            background:rgba(255,255,255,.07);
+            padding:6px 9px;
+            border-radius:6px;
+            transition:background .2s;
+        }
+        .p-vol:hover { background:rgba(255,255,255,.16); }
+        .p-vol svg { width:17px; height:17px; fill:#fff; }
+
+        /* ══════════════════════════════════════
+           REVIEWS PAGE
+        ═══════════════════════════════════════ */
+        #view-reviews {
+            min-height:100vh;
+            background:var(--bg);
+            padding:28px 5% 60px;
+        }
+        .page-hdr {
+            display:flex;
+            align-items:center;
+            gap:14px;
+            margin-bottom:32px;
+            justify-content:space-between;
+            flex-wrap:wrap;
+        }
+        .page-hdr-title { font-family:'Playfair Display',serif; font-size:1.5rem; font-weight:700; color:#fff; }
+        .page-hdr-title span { color:var(--gold); }
+        .btn-add-review {
+            background:linear-gradient(135deg,var(--gold),var(--gold2));
+            color:#000;
+            border:none;
+            padding:9px 18px;
+            border-radius:20px;
+            font-family:'Outfit',sans-serif;
+            font-size:.78rem;
+            font-weight:700;
+            cursor:pointer;
+            box-shadow:0 4px 14px var(--gold-glow);
+            transition:all .2s;
+            white-space:nowrap;
+        }
+        .btn-add-review:hover { transform:translateY(-1px); box-shadow:0 6px 20px var(--gold-glow); }
+        .reviews-list { display:flex; flex-direction:column; gap:14px; max-width:660px; margin:0 auto; }
+        .review-card {
+            background:linear-gradient(135deg,rgba(14,14,26,.97),rgba(18,18,30,.97));
+            border:1px solid var(--border);
+            border-radius:var(--r-md);
+            padding:20px 22px;
+            animation: fadeUp .35s ease-out both;
+            transition:border-color .2s;
+        }
+        .review-card:hover { border-color:var(--border2); }
+        .review-hdr { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+        .review-avatar {
+            width:40px; height:40px; border-radius:50%;
+            background:linear-gradient(135deg,var(--gold),var(--gold2));
+            color:#000; font-weight:800; font-size:1rem;
+            display:flex; align-items:center; justify-content:center;
+            flex-shrink:0; box-shadow:0 3px 10px var(--gold-glow);
+        }
+        .review-meta { flex:1; }
+        .review-pseudo { font-weight:700; font-size:.9rem; margin-bottom:4px; }
+        .review-stars-row { display:flex; gap:2px; }
+        .r-star { font-size:.82rem; color:rgba(255,255,255,.15); }
+        .r-star.lit { color:var(--gold); }
+        .review-date { font-size:.68rem; color:var(--muted); align-self:flex-start; }
+        .review-msg { font-size:.85rem; color:#bbbbc8; line-height:1.65; border-left:2px solid rgba(255,183,0,.2); padding-left:12px; }
+        .reviews-empty { text-align:center; color:var(--muted); font-size:.85rem; padding:48px 20px; background:rgba(255,255,255,.02); border:1px dashed var(--border); border-radius:var(--r-md); }
+
+        /* ── REVIEW MODAL ── */
+        .review-modal-card {
+            background:var(--surface2);
+            border:1px solid var(--border2);
+            border-radius:var(--r-xl);
+            padding:34px 28px;
+            width:100%;
+            max-width:420px;
+            box-shadow:0 30px 80px rgba(0,0,0,.8);
+            animation: scaleIn .3s cubic-bezier(.34,1.56,.64,1) both;
+        }
+        .review-modal-title { font-family:'Playfair Display',serif; font-size:1.2rem; font-weight:700; text-align:center; margin-bottom:5px; }
+        .review-modal-sub { font-size:.78rem; color:var(--muted); text-align:center; margin-bottom:26px; }
+        .modal-stars-lbl { font-size:.72rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; text-align:center; margin-bottom:10px; }
+        .modal-stars-row { display:flex; justify-content:center; gap:10px; margin-bottom:5px; }
+        .m-star { font-size:2.3rem; cursor:pointer; color:rgba(255,255,255,.1); transition:color .12s,transform .12s; user-select:none; }
+        .m-star:hover,.m-star.on { color:var(--gold); transform:scale(1.12); }
+        .modal-note-lbl { font-size:.75rem; color:var(--gold); text-align:center; height:18px; margin-bottom:20px; font-weight:600; }
+        .modal-textarea {
+            width:100%;
+            background:var(--bg);
+            border:1.5px solid var(--border);
+            border-radius:var(--r-sm);
+            padding:13px;
+            color:#fff;
+            font-family:'Outfit',sans-serif;
+            font-size:.88rem;
+            resize:none;
+            min-height:100px;
+            transition:border-color .2s;
+            margin-bottom:20px;
+            outline:none;
+        }
+        .modal-textarea:focus { border-color:rgba(255,183,0,.4); box-shadow:0 0 0 3px var(--gold-glow); }
+        .modal-textarea::placeholder { color:rgba(255,255,255,.2); }
+        .modal-actions { display:flex; gap:10px; }
+        .btn-submit-review {
+            flex:2;
+            background:linear-gradient(135deg,var(--gold),var(--gold2));
+            color:#000; border:none;
+            padding:13px; border-radius:var(--r-sm);
+            font-family:'Outfit',sans-serif;
+            font-size:.9rem; font-weight:800;
+            cursor:pointer;
+            box-shadow:0 4px 14px var(--gold-glow);
+            transition:all .2s;
+        }
+        .btn-submit-review:hover { transform:translateY(-1px); }
+        .btn-submit-review:disabled { opacity:.3; cursor:not-allowed; transform:none; }
+        .btn-cancel-review {
+            flex:1; background:transparent; color:var(--muted);
+            border:1px solid var(--border); padding:13px;
+            border-radius:var(--r-sm); font-family:'Outfit',sans-serif;
+            font-size:.85rem; font-weight:600; cursor:pointer;
+            transition:all .2s;
+        }
+        .btn-cancel-review:hover { border-color:rgba(255,255,255,.2); color:var(--text); }
+
+        /* ══════════════════════════════════════
+           SUGGESTIONS PAGE
+        ═══════════════════════════════════════ */
+        #view-suggestions {
+            min-height:100vh;
+            background:var(--bg);
+            padding:28px 5% 60px;
+        }
+        .suggest-search-bar {
+            display:flex; gap:10px;
+            max-width:660px; margin:0 auto 24px;
+        }
+        .suggest-input {
+            flex:1;
+            background:var(--surface);
+            border:1.5px solid var(--border2);
+            padding:12px 16px;
+            border-radius:var(--r-sm);
+            color:#fff;
+            font-family:'Outfit',sans-serif;
+            font-size:.9rem;
+            outline:none;
+            transition:border-color .2s, box-shadow .2s;
+        }
+        .suggest-input:focus { border-color:var(--gold); box-shadow:0 0 0 3px var(--gold-glow); }
+        .btn-suggest-search {
+            background:linear-gradient(135deg,var(--gold),var(--gold2));
+            color:#000; border:none;
+            padding:12px 18px;
+            border-radius:var(--r-sm);
+            font-family:'Outfit',sans-serif;
+            font-weight:700; cursor:pointer; white-space:nowrap;
+            font-size:.85rem; transition:opacity .2s;
+        }
+        .btn-suggest-search:hover { opacity:.9; }
+        .suggest-results-grid {
+            display:grid;
+            grid-template-columns:repeat(auto-fill,minmax(126px,1fr));
+            gap:12px;
+            max-width:660px; margin:0 auto 28px;
+        }
+        .suggest-result-card {
+            background:var(--surface);
+            border:1px solid var(--border);
+            border-radius:10px;
+            overflow:hidden;
+            cursor:pointer;
+            transition:all .2s;
+            position:relative;
+        }
+        .suggest-result-card:hover { border-color:var(--gold); transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,.4); }
+        .suggest-result-card img { width:100%; aspect-ratio:2/3; object-fit:cover; display:block; background:var(--surface2); }
+        .src-card-title { padding:7px 8px 2px; font-size:.72rem; font-weight:700; color:#e5e5ea; line-height:1.3; }
+        .src-card-year { padding:0 8px 7px; font-size:.66rem; color:var(--muted); }
+        .src-status-overlay {
+            position:absolute; top:5px; right:5px;
+            width:24px; height:24px; border-radius:50%;
+            display:flex; align-items:center; justify-content:center;
+            font-size:.7rem; font-weight:900; z-index:3;
+        }
+        .src-status-overlay.ok { background:var(--green); }
+        .src-status-overlay.soon { background:#ff9500; }
+        .src-status-overlay.no { background:var(--red); }
+        .suggest-section-title {
+            font-family:'Playfair Display',serif;
+            font-size:.95rem; font-weight:700; color:#fff;
+            border-left:3px solid var(--gold);
+            padding-left:12px;
+            margin-bottom:14px; margin-top:28px;
+        }
+        .suggest-list-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(132px,1fr)); gap:14px; }
+        .suggest-item-card {
+            background:var(--surface);
+            border:1px solid var(--border);
+            border-radius:10px; overflow:hidden; position:relative;
+        }
+        .suggest-item-card img { width:100%; aspect-ratio:2/3; object-fit:cover; display:block; background:var(--surface2); }
+        .si-title { padding:7px 8px 3px; font-size:.72rem; font-weight:700; color:#e5e5ea; }
+        .si-pseudo { padding:0 8px 7px; font-size:.63rem; color:var(--muted); }
+        .si-badge {
+            position:absolute; top:5px; right:5px;
+            width:26px; height:26px; border-radius:50%;
+            display:flex; align-items:center; justify-content:center;
+            font-size:.72rem; font-weight:900; z-index:2; border:2px solid rgba(0,0,0,.5);
+        }
+        .si-badge.ok { background:var(--green); }
+        .si-badge.soon { background:#ff9500; }
+        .si-badge.no { background:var(--red); }
+        .si-badge.pending { background:rgba(14,14,26,.85); color:var(--muted); border-color:var(--border); }
+        .suggest-horiz-scroll { display:flex; overflow-x:auto; gap:10px; padding-bottom:8px; scrollbar-width:none; }
+        .suggest-horiz-scroll::-webkit-scrollbar { display:none; }
+        .suggest-mini-card { flex:0 0 auto; width:100px; background:var(--surface); border:1px solid var(--border); border-radius:9px; overflow:hidden; position:relative; }
+        .suggest-mini-card img { width:100%; aspect-ratio:2/3; object-fit:cover; display:block; background:var(--surface2); }
+        .smc-title { padding:5px 6px; font-size:.64rem; font-weight:700; color:#e5e5ea; }
+        .empty-msg { color:var(--muted); font-size:.8rem; font-style:italic; padding:8px 0; }
+        .cooldown-info { background:rgba(255,69,58,.07); border:1px solid rgba(255,69,58,.18); border-radius:9px; padding:10px 14px; text-align:center; font-size:.8rem; color:var(--red); font-weight:700; margin-top:8px; }
+        .cooldown-info span { color:#fff; font-weight:900; }
+
+        /* CONFIRM MODAL */
+        .confirm-modal-card {
+            background:var(--surface2);
+            border:1px solid var(--border2);
+            border-radius:var(--r-xl);
+            padding:28px;
+            width:100%;
+            max-width:340px;
+            text-align:center;
+            box-shadow:0 30px 80px rgba(0,0,0,.8);
+            animation: scaleIn .3s cubic-bezier(.34,1.56,.64,1) both;
+        }
+        .confirm-modal-card img { width:90px; border-radius:9px; margin:0 auto 14px; display:block; }
+        .confirm-modal-card h3 { font-family:'Playfair Display',serif; font-size:1.1rem; font-weight:700; margin-bottom:5px; }
+        .confirm-modal-card p { font-size:.78rem; color:var(--muted); margin-bottom:20px; line-height:1.5; }
+        .confirm-actions { display:flex; flex-direction:column; gap:9px; }
+        .btn-confirm-submit {
+            background:linear-gradient(135deg,var(--gold),var(--gold2));
+            color:#000; border:none; padding:12px;
+            border-radius:var(--r-sm);
+            font-family:'Outfit',sans-serif; font-weight:800; font-size:.88rem;
+            cursor:pointer; transition:opacity .2s;
+        }
+        .btn-confirm-submit:disabled { opacity:.35; cursor:not-allowed; }
+        .btn-confirm-cancel {
+            background:transparent; color:var(--muted);
+            border:1px solid var(--border); padding:11px;
+            border-radius:var(--r-sm); font-family:'Outfit',sans-serif;
+            font-weight:600; font-size:.82rem; cursor:pointer;
+        }
+        .badge-count { font-size:.62rem; font-weight:800; padding:2px 6px; border-radius:20px; background:linear-gradient(135deg,var(--gold),var(--gold2)); color:#000; min-width:16px; text-align:center; }
+
+        /* ══════════════════════════════════════
+           ADMIN PAGE
+        ═══════════════════════════════════════ */
+        #view-admin {
+            min-height:100vh;
+            background:var(--bg);
+            padding:28px 5% 60px;
+        }
+        .admin-section {
+            background:var(--surface);
+            border:1px solid var(--border);
+            border-radius:var(--r-md);
+            padding:20px;
+            margin-bottom:20px;
+        }
+        .admin-section-title { font-size:.88rem; font-weight:700; color:var(--gold); text-transform:uppercase; letter-spacing:.6px; margin-bottom:16px; }
+        .admin-stats-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; }
+        .admin-stat {
+            background:rgba(255,255,255,.03);
+            border:1px solid var(--border);
+            border-radius:var(--r-sm);
+            padding:14px;
+            text-align:center;
+        }
+        .admin-stat-val { font-family:'Playfair Display',serif; font-size:1.8rem; font-weight:900; color:var(--gold); }
+        .admin-stat-lbl { font-size:.7rem; color:var(--muted); margin-top:3px; }
+        .admin-input {
+            width:100%;
+            background:var(--bg);
+            border:1px solid var(--border);
+            padding:10px 14px;
+            border-radius:var(--r-sm);
+            color:#fff;
+            font-family:'Outfit',sans-serif;
+            font-size:.88rem;
+            outline:none;
+            transition:border-color .2s;
+        }
+        .admin-input:focus { border-color:var(--gold); }
+        .admin-textarea {
+            width:100%;
+            background:var(--bg);
+            border:1px solid var(--border);
+            padding:10px 14px;
+            border-radius:var(--r-sm);
+            color:#fff;
+            font-family:'Outfit',sans-serif;
+            font-size:.88rem;
+            resize:vertical;
+            min-height:70px;
+            outline:none;
+            transition:border-color .2s;
+        }
+        .admin-textarea:focus { border-color:var(--gold); }
+        .admin-filter-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+        .admin-f-tab {
+            background:rgba(255,255,255,.04); border:1px solid var(--border);
+            color:var(--muted); padding:5px 13px; border-radius:20px;
+            font-size:.72rem; font-weight:700; cursor:pointer;
+            font-family:'Outfit',sans-serif; transition:all .2s;
+        }
+        .admin-f-tab.active { background:linear-gradient(135deg,var(--gold),var(--gold2)); color:#000; border-color:transparent; }
+        .admin-f-tab:hover:not(.active) { border-color:var(--gold); color:var(--text); }
+        .admin-suggest-row {
+            display:flex; gap:12px; align-items:center;
+            padding:12px;
+            background:rgba(255,255,255,.02);
+            border:1px solid var(--border);
+            border-radius:var(--r-sm);
+            margin-bottom:8px;
+            transition:border-color .2s;
+        }
+        .admin-suggest-row:hover { border-color:var(--border2); }
+        .admin-suggest-row img { width:40px; height:58px; object-fit:cover; border-radius:5px; flex-shrink:0; background:var(--surface2); }
+        .asi-info { flex:1; min-width:0; }
+        .asi-title { font-size:.82rem; font-weight:700; color:var(--text); margin-bottom:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .asi-meta { font-size:.7rem; color:var(--muted); }
+        .asi-pseudo { font-size:.7rem; color:var(--gold); font-weight:600; }
+        .asi-btns { display:flex; gap:7px; flex-shrink:0; }
+        .btn-asi {
+            width:30px; height:30px; border-radius:50%;
+            border:2px solid transparent; cursor:pointer;
+            display:flex; align-items:center; justify-content:center;
+            font-size:.8rem; font-weight:900; transition:all .2s;
+        }
+        .btn-asi-ok { background:rgba(34,212,122,.12); color:var(--green); border-color:rgba(34,212,122,.25); }
+        .btn-asi-ok:hover,.btn-asi-ok.active { background:var(--green); color:#000; }
+        .btn-asi-soon { background:rgba(255,149,0,.12); color:#ff9500; border-color:rgba(255,149,0,.25); }
+        .btn-asi-soon:hover,.btn-asi-soon.active { background:#ff9500; color:#000; }
+        .btn-asi-no { background:rgba(255,69,58,.12); color:var(--red); border-color:rgba(255,69,58,.25); }
+        .btn-asi-no:hover,.btn-asi-no.active { background:var(--red); color:#fff; }
+
+        /* ══════════════════════════════════════
+           TOAST
+        ═══════════════════════════════════════ */
+        .toast {
+            position:fixed; bottom:28px; left:50%;
+            transform:translateX(-50%);
+            background:linear-gradient(135deg,var(--gold),var(--gold2));
+            color:#000; padding:11px 24px;
+            border-radius:50px; font-weight:800; font-size:.85rem;
+            z-index:9999; pointer-events:none;
+            box-shadow:0 6px 24px var(--gold-glow);
+            white-space:nowrap;
+        }
+
+        /* ══════════════════════════════════════
+           RESPONSIVE — TOUS ÉCRANS
+        ═══════════════════════════════════════ */
+
+        /* ── Mobile S (≤ 360px) ── */
+        @media (max-width:360px) {
+            #view-auth { padding:16px; }
+            .auth-wrap { max-width:100%; }
+            .auth-card { padding:20px 16px; }
+            .auth-logo-mark { width:48px; height:48px; font-size:1.5rem; }
+            .auth-logo h1 { font-size:1.3rem; }
+            .btn-prime { padding:13px; font-size:.88rem; }
+            .home-topbar { padding:12px 3%; gap:5px; }
+            .nav-pill { padding:5px 8px; font-size:.68rem; }
+            .profile-name { display:none; }
+            .hero-title { font-size:1.7rem; }
+            .home-hero { padding:50px 16px 30px; }
+            .p-ctrl-l, .p-ctrl-r { gap:10px; }
+            .p-time { font-size:.66rem; }
+            .forgot-modal-card { padding:22px 16px; }
+        }
+
+        /* ── Mobile M (≤ 480px) ── */
+        @media (max-width:480px) {
+            #view-auth { padding:16px; }
+            .auth-wrap { max-width:100%; }
+            .auth-card { padding:24px 18px; }
+            .home-topbar { gap:6px; padding:14px 4%; }
+            .nav-pill { padding:6px 10px; font-size:.72rem; }
+            .hero-title { font-size:2rem; }
+            .home-hero { padding:52px 18px 32px; }
+            .det-title { font-size:1.5rem; }
+            .review-modal-card, .modal-card { padding:24px 18px; }
+            .btn-back { font-size:.75rem; padding:7px 12px; }
+            .admin-stats-grid { grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); }
+            .suggest-results-grid { grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); }
+            .suggest-list-grid { grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); }
+            #view-admin, #view-reviews, #view-suggestions { padding:20px 4% 50px; }
+            .notif-panel { width:calc(100vw - 32px); right:-40px; }
+            .profile-dropdown { width:180px; }
+            .search-wrapper { max-width:100%; }
+            .tops-content { padding:0 2px; }
+            .top-row-card { min-width:130px; }
+        }
+
+        /* ── Mobile L / Phablet (≤ 640px) ── */
+        @media (max-width:640px) {
+            .auth-wrap { max-width:420px; }
+            .home-hero { padding:56px 20px 36px; }
+            .hero-title { font-size:clamp(1.9rem,6vw,2.8rem); }
+            .search-wrapper { max-width:100%; }
+            .tops-zone { max-width:100%; padding:0 16px; }
+        }
+
+        /* ── Tablette portrait (641px – 900px) ── */
+        @media (min-width:641px) and (max-width:900px) {
+            #view-auth { padding:32px; }
+            .auth-wrap { max-width:420px; }
+            .home-hero { padding:64px 32px 44px; max-width:720px; }
+            .home-topbar { padding:16px 6%; }
+            .search-wrapper { max-width:520px; }
+            .tops-zone { max-width:640px; }
+            .notif-panel { width:280px; }
+        }
+
+        /* ── Tablette paysage / petit desktop (901px – 1199px) ── */
+        @media (min-width:901px) and (max-width:1199px) {
+            .home-hero { padding:72px 40px 48px; max-width:760px; }
+            .home-topbar { padding:18px 7%; }
+            .search-wrapper { max-width:560px; }
+            .tops-zone { max-width:700px; }
+        }
+
+        /* ── Grand écran / TV (≥ 1200px) ── */
+        @media (min-width:1200px) {
+            .home-hero { padding:80px 48px 56px; max-width:860px; }
+            .hero-title { font-size:clamp(3rem,3.5vw,4.5rem); }
+            .home-topbar { padding:20px 8%; }
+            .search-wrapper { max-width:620px; }
+            .tops-zone { max-width:800px; }
+            .auth-wrap { max-width:420px; }
+            .auth-card { padding:40px 36px; }
+        }
+
+        /* ── TV très grand écran (≥ 1800px) ── */
+        @media (min-width:1800px) {
+            html { font-size:18px; }
+            .home-hero { max-width:1000px; }
+            .auth-wrap { max-width:480px; }
+        }
+
+        /* ── Notch / Safe area (iOS) ── */
+        @supports (padding: max(0px)) {
+            .p-bottom { padding-bottom:max(22px, env(safe-area-inset-bottom)); }
+            .home-topbar { padding-top:max(16px, env(safe-area-inset-top)); }
+            #view-auth { padding-top:max(24px, env(safe-area-inset-top)); padding-bottom:max(24px, env(safe-area-inset-bottom)); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ═══════════════ AUTH ═══════════════ -->
+<div id="view-auth" class="view active-flex" style="flex-direction:column;">
+    <div class="auth-wrap">
+        <div class="auth-logo">
+            <div class="auth-logo-mark">M</div>
+            <h1>Multivers <span>Mine</span></h1>
+            <p>Hub Cinéma Premium</p>
+        </div>
+        <div class="auth-card">
+            <h2 id="auth-title">Connexion à <span>Multivers Mine</span></h2>
+            <form id="auth-form" onsubmit="handleAuthSubmit(event)" autocomplete="on">
+                <div class="auth-group" id="auth-username-wrap" style="display:none;">
+                    <label>Pseudo</label>
+                    <input class="auth-input" type="text" id="auth-username" placeholder="Votre pseudo" autocomplete="username">
+                </div>
+                <div class="auth-group">
+                    <label>Email</label>
+                    <input class="auth-input" type="email" id="auth-email" required placeholder="nom@exemple.com" autocomplete="email">
+                </div>
+                <div class="auth-group">
+                    <label>Mot de passe</label>
+                    <div class="auth-input-wrap">
+                        <input class="auth-input" type="password" id="auth-password" required placeholder="••••••••" autocomplete="current-password">
+                        <button type="button" class="btn-eye" id="btn-eye" onclick="togglePasswordVisibility()" title="Afficher/masquer">
+                            <svg id="eye-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                    <div class="auth-forgot visible" id="auth-forgot" onclick="openForgotModal()">
+                        <span>Mot de passe oublié ?</span>
+                    </div>
+                </div>
+                <button type="submit" class="btn-prime" id="auth-submit-btn">Se connecter</button>
+            </form>
+            <div class="auth-toggle" id="auth-toggle" onclick="toggleAuthMode()">
+                Nouveau sur Multivers Mine ? <span>Créer un compte</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ MODAL MOT DE PASSE OUBLIÉ ═══════════════ -->
+<div class="forgot-modal-overlay" id="forgot-modal">
+    <div class="forgot-modal-card">
+        <h3>🔑 Mot de passe oublié</h3>
+        <p>Entrez votre email. Si un compte existe, votre mot de passe s'affichera ici (stockage local).</p>
+        <div class="auth-group">
+            <label>Email</label>
+            <input class="auth-input" type="email" id="forgot-email" placeholder="nom@exemple.com">
+        </div>
+        <div id="forgot-result" style="margin-bottom:12px;"></div>
+        <button type="button" class="btn-prime" onclick="handleForgotPassword()">Retrouver mon mot de passe</button>
+        <button type="button" class="btn-forgot-cancel" onclick="closeForgotModal()">Annuler</button>
+    </div>
+</div>
+
+<!-- ═══════════════ HOME ═══════════════ -->
+<div id="view-home" class="view" style="flex-direction:column; align-items:center;">
+
+    <!-- TOP BAR (visible only when logged in) -->
+    <div class="home-topbar" id="home-topbar">
+        <!-- NOTIF BELL -->
+        <div style="position:relative;">
+            <button class="nav-pill" id="btn-notif-bell" onclick="toggleNotifPanel(event)">
+                🔔
+                <span id="notif-count-txt"></span>
+                <span class="notif-dot" id="notif-dot"></span>
+            </button>
+            <div class="notif-panel" id="notif-panel">
+                <div class="notif-hdr">
+                    <span class="notif-hdr-title">🔔 Notifications</span>
+                    <button class="btn-notif-clear" onclick="clearAllNotifs()">Tout effacer</button>
+                </div>
+                <div class="notif-list" id="notif-list"><div class="notif-empty">Aucune notification</div></div>
+            </div>
+        </div>
+
+        <!-- SUGGESTIONS -->
+        <button class="nav-pill" onclick="openSuggestionsPage()">
+            🎬 Suggestions
+            <span class="badge" id="suggest-count-badge">0</span>
+        </button>
+
+        <!-- AVIS -->
+        <button class="nav-pill" onclick="openReviewsPage()">
+            💬 Avis
+            <span class="badge" id="review-count-badge">0</span>
+        </button>
+
+        <!-- PROFILE -->
+        <div style="position:relative;">
+            <div class="profile-btn" id="profile-btn" onclick="toggleProfileDropdown(event)">
+                <div class="avatar" id="user-avatar">-</div>
+                <div class="profile-name" id="user-name">-</div>
+                <div class="profile-chev" id="p-chev">▾</div>
+            </div>
+            <div class="profile-dropdown" id="profile-dropdown">
+                <div class="dd-info">
+                    <div class="dd-status" id="dd-status">Membre</div>
+                    <div class="dd-sub" id="dd-sub">Compte Actif</div>
+                </div>
+                <button class="dd-btn dd-btn-admin" id="btn-admin-dd" style="display:none;" onclick="openAdminPanel()">⚙ Panel Administrateur</button>
+                <button class="dd-btn dd-btn-logout" onclick="handleLogout()">◆ Déconnexion</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HERO -->
+    <div class="home-hero anim-fade-up">
+        <div class="hero-badge">✦ Hub Cinéma Premium</div>
+        <h1 class="hero-title">Multivers <span>Mine</span></h1>
+        <p class="hero-sub">Collez votre clé d'accès pour accéder au contenu</p>
+
+        <div class="search-box">
+            <input type="text" id="stream-link" placeholder="Coller la clé d'accès..." autocomplete="off" spellcheck="false">
+            <button class="btn-search" onclick="processLink()">Analyser</button>
+        </div>
+    </div>
+
+    <!-- TOPS -->
+    <div class="tops-zone" style="padding:0 24px;">
+        <div class="countdown-chip" id="weekly-countdown">Calcul du temps restant...</div>
+        <button class="btn-toggle-tops" id="btn-toggle-tops" onclick="toggleTopsDisplay()">Afficher le Top 10 de la semaine</button>
+        <div class="tops-tabs" id="tops-tabs">
+            <div class="top-tab active" id="tab-film" onclick="switchTopTab('film')">Films</div>
+            <div class="top-tab" id="tab-série" onclick="switchTopTab('série')">Séries</div>
+            <div class="top-tab" id="tab-anime" onclick="switchTopTab('anime')">Animes</div>
+        </div>
+    </div>
+
+    <div class="tops-content" id="section-tops" style="display:none; width:100%; padding:20px 0 0;">
+        <div class="top-section active" id="sec-film">
+            <div class="top-section-title" style="margin-left:5%;">Top 10 Films</div>
+            <div class="row-scroller" id="top-film"></div>
+        </div>
+        <div class="top-section" id="sec-série">
+            <div class="top-section-title" style="margin-left:5%;">Top 10 Séries</div>
+            <div class="row-scroller" id="top-série"></div>
+        </div>
+        <div class="top-section" id="sec-anime">
+            <div class="top-section-title" style="margin-left:5%;">Top 10 Animes</div>
+            <div class="row-scroller" id="top-anime"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ DETAILS ═══════════════ -->
+<div id="view-details" class="view" style="flex-direction:column;">
+    <div class="details-nav">
+        <button class="btn-back" onclick="navTo('view-details','view-home','flex')">✕ Retour</button>
+    </div>
+    <div class="details-body anim-fade-up">
+        <div class="det-poster-wrap">
+            <img id="det-poster" src="" alt="Poster" loading="lazy">
+        </div>
+        <h2 class="det-title" id="det-title">-</h2>
+        <div class="meta-row">
+            <span class="meta-chip" id="det-year">----</span>
+            <span class="meta-chip" id="det-duration">--</span>
+            <span class="meta-chip gold" id="det-rating">★ 0.0</span>
+        </div>
+        <div class="genres-row" id="det-genres"></div>
+
+        <!-- RESUME -->
+        <div class="resume-block" id="resume-block">
+            <div class="resume-inner">
+                <div class="resume-thumb"><img id="resume-thumb" src="" alt=""></div>
+                <div class="resume-info">
+                    <p class="resume-text" id="resume-text">Reprendre là où vous vous êtes arrêté</p>
+                    <div class="resume-bar-bg"><div class="resume-bar-fill" id="resume-bar"></div></div>
+                    <div class="resume-btns">
+                        <button class="btn-resume" onclick="triggerResume()">Reprendre</button>
+                        <button class="btn-resume-del" onclick="deleteProgress()">Effacer</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PLAY -->
+        <div class="play-zone" id="play-zone">
+            <button class="btn-play" id="main-play-btn">▶ Regarder le Contenu</button>
+        </div>
+
+        <!-- VOTES -->
+        <div class="voting-box">
+            <p class="voting-info">Moyenne Multivers Mine : <span id="vote-avg">0.0</span>/10 (<span id="vote-count">0</span> votes)</p>
+            <div class="stars-row" id="stars-row"></div>
+        </div>
+
+        <!-- SYNOPSIS -->
+        <p class="synopsis" id="det-synopsis">-</p>
+
+        <!-- SÉRIES -->
+        <div class="series-zone" id="series-zone" style="display:none;">
+            <div class="section-hdr">Saisons &amp; Épisodes</div>
+            <div class="season-tabs" id="season-tabs"></div>
+            <div class="episodes-grid" id="episodes-grid"></div>
+        </div>
+
+        <!-- TRAILER -->
+        <div class="trailer-zone" id="trailer-zone" style="display:none;">
+            <div class="section-hdr">Bande-Annonce Officielle</div>
+            <div class="trailer-frame" id="trailer-frame"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ THEATER ═══════════════ -->
+<div id="view-theater">
+    <div class="p-wrap" id="p-wrap" onmousemove="showPlayerUI()" ontouchstart="showPlayerUI()">
+        <div class="p-spinner" id="p-spinner"></div>
+        <div class="p-buffer-info" id="p-buffer-info">Chargement...</div>
+
+        <div class="p-top">
+            <button class="btn-back" onclick="closeTheater()">✕ Quitter</button>
+            <span class="p-title" id="p-title">Lecture</span>
+        </div>
+
+        <video id="main-player"
+               playsinline
+               preload="auto"
+               x-webkit-airplay="allow"
+               webkit-playsinline="true">
+        </video>
+
+        <div class="p-bottom">
+            <div class="p-timeline" id="p-timeline" onclick="scrubTimeline(event)">
+                <div class="p-timeline-fill" id="p-tl-fill"></div>
+            </div>
+            <div class="p-controls">
+                <div class="p-ctrl-l">
+                    <button class="p-btn" id="p-play-btn" onclick="togglePlay()">▶</button>
+                    <button class="p-btn p-skip" onclick="seek(-10)" title="Reculer 10s">
+                        <svg viewBox="0 0 24 24"><path d="M12.5 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.59 2.91-6.5 6.5-6.5s6.5 2.91 6.5 6.5-2.91 6.5-6.5 6.5c-1.72 0-3.29-.67-4.47-1.76l-1.42 1.42C8.16 19.3 10.21 20 12.5 20c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1.5 6v6h2V9h-2z"/></svg>
+                    </button>
+                    <button class="p-btn p-skip" onclick="seek(10)" title="Avancer 10s">
+                        <svg viewBox="0 0 24 24"><path d="M11.5 3c4.97 0 9 4.03 9 9h2.5L19.11 15.89l-.07.14L15 12h3c0-3.59-2.91-6.5-6.5-6.5S5 8.41 5 12s2.91 6.5 6.5 6.5c1.72 0 3.29-.67 4.47-1.76l1.42 1.42C15.84 19.3 13.79 20 11.5 20c-4.97 0-9-4.03-9-9s4.03-9 9-9zm1.5 6v6h-2V9h2z"/></svg>
+                    </button>
+                    <span class="p-time" id="p-time">0:00 / 0:00</span>
+                    <button class="p-btn p-next" id="p-next-btn" onclick="playNextEpisode()">▶ Suivant</button>
+                </div>
+                <div class="p-ctrl-r">
+                    <button class="p-btn p-vol" id="p-vol-btn" onclick="toggleMute()">
+                        <svg id="p-vol-svg" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+                    </button>
+                    <button class="p-btn" onclick="toggleFullscreen()">⛶</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ SOURCE MODAL ═══════════════ -->
+<div class="modal-overlay" id="source-modal">
+    <div class="modal-card">
+        <h3>Choisir la qualité</h3>
+        <p>Sélectionnez la qualité de flux vidéo pour ce contenu.</p>
+        <button id="src-hd-btn" class="src-btn">
+            <span>Multivers Mine HD (720p)</span>
+            <span id="src-hd-pill" class="src-pill">—</span>
+        </button>
+        <button id="src-uhd-btn" class="src-btn">
+            <span>Multivers Mine UHD (4K)</span>
+            <span id="src-uhd-pill" class="src-pill">—</span>
+        </button>
+        <button class="modal-cancel-btn" onclick="closeSourceModal()">ANNULER</button>
+    </div>
+</div>
+
+<!-- ═══════════════ REVIEWS PAGE ═══════════════ -->
+<div id="view-reviews" class="view">
+    <div>
+        <div class="page-hdr">
+            <button class="btn-back" onclick="navTo('view-reviews','view-home','flex')">✕ Retour</button>
+            <div class="page-hdr-title">Avis <span>Multivers Mine</span></div>
+            <button class="btn-add-review" onclick="openReviewModal()">✦ Laisser un avis</button>
+        </div>
+        <div class="reviews-list" id="reviews-list"></div>
+    </div>
+</div>
+
+<!-- ═══════════════ REVIEW MODAL ═══════════════ -->
+<div class="modal-overlay" id="review-modal">
+    <div class="review-modal-card" onclick="event.stopPropagation()">
+        <div class="review-modal-title">Votre avis</div>
+        <div class="review-modal-sub">Partagez votre expérience sur Multivers Mine</div>
+        <div class="modal-stars-lbl">Note globale</div>
+        <div class="modal-stars-row" id="modal-stars">
+            <span class="m-star" data-val="1" onclick="selectStar(1)">★</span>
+            <span class="m-star" data-val="2" onclick="selectStar(2)">★</span>
+            <span class="m-star" data-val="3" onclick="selectStar(3)">★</span>
+            <span class="m-star" data-val="4" onclick="selectStar(4)">★</span>
+            <span class="m-star" data-val="5" onclick="selectStar(5)">★</span>
+        </div>
+        <div class="modal-note-lbl" id="modal-note-lbl">Sélectionnez une note</div>
+        <textarea class="modal-textarea" id="review-textarea" placeholder="Décrivez votre expérience sur le site..."></textarea>
+        <div class="modal-actions">
+            <button class="btn-submit-review" id="btn-submit-review" onclick="submitReview()" disabled>Publier</button>
+            <button class="btn-cancel-review" onclick="closeReviewModal()">Annuler</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ SUGGESTIONS PAGE ═══════════════ -->
+<div id="view-suggestions" class="view" style="flex-direction:column;">
+    <div>
+        <div class="page-hdr">
+            <button class="btn-back" onclick="navTo('view-suggestions','view-home','flex')">✕ Retour</button>
+            <div class="page-hdr-title">Suggestions <span>de contenu</span></div>
+            <div></div>
+        </div>
+        <div class="suggest-search-bar">
+            <input class="suggest-input" type="text" id="suggest-search-input" placeholder="Rechercher un film, une série, un anime..." onkeydown="if(event.key==='Enter') searchSuggestContent()">
+            <button class="btn-suggest-search" onclick="searchSuggestContent()">🔍 Rechercher</button>
+        </div>
+        <div class="suggest-results-grid" id="suggest-results-grid"></div>
+        <div style="max-width:660px;margin:0 auto;">
+            <div id="suggest-section-ok" style="display:none;">
+                <div class="suggest-section-title">✅ Disponible</div>
+                <div class="suggest-list-grid" id="suggest-list-ok"></div>
+            </div>
+            <div id="suggest-section-soon" style="display:none;">
+                <div class="suggest-section-title">⏳ Arrive bientôt</div>
+                <div class="suggest-horiz-scroll" id="suggest-list-soon"></div>
+            </div>
+            <div id="suggest-section-no" style="display:none;">
+                <div class="suggest-section-title">✕ Non disponible</div>
+                <div class="suggest-horiz-scroll" id="suggest-list-no"></div>
+            </div>
+            <div id="suggest-section-pending">
+                <div class="suggest-section-title">📋 En attente</div>
+                <div class="suggest-list-grid" id="suggest-list-pending">
+                    <p class="empty-msg">Aucune suggestion pour le moment.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ CONFIRM SUGGESTION MODAL ═══════════════ -->
+<div class="modal-overlay" id="suggest-confirm-modal">
+    <div class="confirm-modal-card" onclick="event.stopPropagation()">
+        <img id="scc-poster" src="" alt="">
+        <h3 id="scc-title">Titre du contenu</h3>
+        <p id="scc-meta">Type • Année</p>
+        <p style="font-size:.74rem;color:var(--muted);margin-bottom:20px;line-height:1.5;">Confirmes-tu vouloir suggérer ce contenu ?<br>Tu ne pourras faire qu'<strong style="color:var(--gold);">1 suggestion par heure</strong>.</p>
+        <div class="confirm-actions">
+            <button class="btn-confirm-submit" id="btn-confirm-submit" onclick="confirmSuggestion()">✦ Confirmer la suggestion</button>
+            <button class="btn-confirm-cancel" onclick="closeSuggestModal()">Annuler</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ ADMIN PAGE ═══════════════ -->
+<div id="view-admin" class="view" style="flex-direction:column;">
+    <div>
+        <div class="page-hdr">
+            <button class="btn-back" onclick="navTo('view-admin','view-home','flex')">✕ Retour</button>
+            <div class="page-hdr-title">Panel <span>Administrateur</span></div>
+            <div style="background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;padding:4px 12px;border-radius:20px;font-size:.65rem;font-weight:900;text-transform:uppercase;">⭐ ADMIN</div>
+        </div>
+
+        <div class="admin-section">
+            <div class="admin-section-title">📊 Statistiques</div>
+            <div class="admin-stats-grid" id="admin-stats-grid">
+                <div class="admin-stat"><div class="admin-stat-val" id="stat-total">0</div><div class="admin-stat-lbl">Suggestions</div></div>
+                <div class="admin-stat"><div class="admin-stat-val" id="stat-pending">0</div><div class="admin-stat-lbl">En attente</div></div>
+                <div class="admin-stat"><div class="admin-stat-val" id="stat-ok">0</div><div class="admin-stat-lbl">Disponibles</div></div>
+                <div class="admin-stat"><div class="admin-stat-val" id="stat-soon">0</div><div class="admin-stat-lbl">Bientôt</div></div>
+                <div class="admin-stat"><div class="admin-stat-val" id="stat-no">0</div><div class="admin-stat-lbl">Non dispo</div></div>
+                <div class="admin-stat"><div class="admin-stat-val" id="stat-reviews">0</div><div class="admin-stat-lbl">Avis publiés</div></div>
+            </div>
+        </div>
+
+        <div class="admin-section">
+            <div class="admin-section-title">📢 Envoyer une Notification</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+                <input class="admin-input" type="text" id="admin-notif-title" placeholder="Titre de la notification...">
+                <textarea class="admin-textarea" id="admin-notif-msg" placeholder="Message à envoyer à tous les utilisateurs..."></textarea>
+                <button onclick="sendAdminNotif()" style="background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;border:none;padding:11px 20px;border-radius:var(--r-sm);font-family:'Outfit',sans-serif;font-weight:800;font-size:.85rem;cursor:pointer;align-self:flex-start;">📢 Envoyer</button>
+            </div>
+        </div>
+
+        <div class="admin-section">
+            <div class="admin-section-title">🎬 Gestion des Suggestions</div>
+            <p style="font-size:.76rem;color:var(--muted);margin-bottom:14px;">✓ = Disponible &nbsp;|&nbsp; ⏳ = Bientôt &nbsp;|&nbsp; ✕ = Non disponible</p>
+            <input class="admin-input" type="text" id="admin-filter-input" placeholder="🔍 Rechercher par titre, pseudo, statut..." oninput="filterAdminSuggestions()" style="margin-bottom:10px;">
+            <div class="admin-filter-tabs">
+                <button class="admin-f-tab active" onclick="setAdminFilter('all',this)">Toutes</button>
+                <button class="admin-f-tab" onclick="setAdminFilter('pending',this)">⏳ En attente</button>
+                <button class="admin-f-tab" onclick="setAdminFilter('ok',this)">✓ Dispo</button>
+                <button class="admin-f-tab" onclick="setAdminFilter('soon',this)">🕐 Bientôt</button>
+                <button class="admin-f-tab" onclick="setAdminFilter('no',this)">✕ Non dispo</button>
+            </div>
+            <div id="admin-suggestions-list" style="margin-top:14px;">
+                <p style="color:var(--muted);font-size:.82rem;">Aucune suggestion pour le moment.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  CONSTANTS & STATE
+// ═══════════════════════════════════════════════════════
+const TMDB_KEY    = "0f68ee342f9a835a9a775583c83d8e5d";
+const ADMIN_EMAIL = "eclairmine.aep@gmail.com";
+const SUGGEST_COOLDOWN = 60 * 60 * 1000;
+const NOTIF_TTL   = 24 * 60 * 60 * 1000;
+
+let currentEmail = "";
+let mediaData    = null; // { src1, src2, type, tmdbId }
+let uiTimer      = null;
+
+// Series state
+let totalSeasons      = 0;
+let activeSeasonNum   = 1;
+let activeEpIdx       = -1;
+let seasonEpisodes    = [];
+let resumeStartTime   = 0;
+
+// Review modal
+let selectedStar  = 0;
+const starLabels  = ['','Mauvais 😞','Passable 😐','Bien 🙂','Très bien 😃','Excellent 🤩'];
+
+// Admin filter
+let adminFilter = 'all';
+
+// Pending suggest
+let pendingSuggest  = null;
+let cooldownInterval= null;
+
+// ─── Storage init ───
+['mm_votes_v2','mm_weekly_views','mm_progress_tracks','mm_suggestions','mm_reviews','mm_notifications']
+.forEach(k => {
+    if(!localStorage.getItem(k)) {
+        if(k === 'mm_weekly_views') localStorage.setItem(k, JSON.stringify({lastReset:0,dataset:{}}));
+        else if(k.includes('votes') || k.includes('progress')) localStorage.setItem(k, JSON.stringify({}));
+        else localStorage.setItem(k, JSON.stringify([]));
+    }
+});
+
+// ═══════════════════════════════════════════════════════
+//  VIEW MANAGER  — only one view rendered at a time
+// ═══════════════════════════════════════════════════════
+function navTo(fromId, toId, displayClass) {
+    const from = document.getElementById(fromId);
+    const to   = document.getElementById(toId);
+    if(!to) return;
+
+    // Stop any video playing in the background
+    if(fromId !== 'view-theater') destroyPlayer();
+
+    // Clear trailer iframe when leaving details page
+    if(fromId === 'view-details') {
+        const tf = document.getElementById('trailer-frame');
+        if(tf) tf.innerHTML = '';
+    }
+
+    if(from) {
+        from.style.opacity = '0';
+        setTimeout(() => {
+            from.style.display = 'none';
+            from.classList.remove('active-flex','active-block','active-grid');
+            openView(to, displayClass);
+        }, 350);
+    } else {
+        openView(to, displayClass);
+    }
+    window.scrollTo({top:0, behavior:'instant'});
+}
+
+function openView(el, displayClass) {
+    el.style.display = displayClass;
+    el.offsetHeight; // reflow
+    el.classList.add(`active-${displayClass}`);
+    el.style.opacity = '1';
+}
+
+// ═══════════════════════════════════════════════════════
+//  AUTH
+// ═══════════════════════════════════════════════════════
+let authMode = 'login'; // 'login' | 'register'
+
+function toggleAuthMode() {
+    authMode = authMode === 'login' ? 'register' : 'login';
+    const title  = document.getElementById('auth-title');
+    const toggle = document.getElementById('auth-toggle');
+    const wrap   = document.getElementById('auth-username-wrap');
+    const uInput = document.getElementById('auth-username');
+    const forgot = document.getElementById('auth-forgot');
+    const submitBtn = document.getElementById('auth-submit-btn');
+    if(authMode === 'register') {
+        title.innerHTML  = 'Créer un compte <span>Multivers Mine</span>';
+        toggle.innerHTML = 'Déjà membre ? <span>Se connecter</span>';
+        wrap.style.display = 'flex';
+        uInput.required = true;
+        forgot.classList.remove('visible');
+        submitBtn.textContent = 'Créer mon compte';
+    } else {
+        title.innerHTML  = 'Connexion à <span>Multivers Mine</span>';
+        toggle.innerHTML = 'Nouveau sur Multivers Mine ? <span>Créer un compte</span>';
+        wrap.style.display = 'none';
+        uInput.required = false;
+        forgot.classList.add('visible');
+        submitBtn.textContent = 'Se connecter';
+    }
+    const pwInput = document.getElementById('auth-password');
+    pwInput.type = 'password';
+    updateEyeIcon(false);
+    // Réafficher l'œil et effacer les erreurs
+    const btnEye = document.getElementById('btn-eye');
+    if(btnEye) btnEye.style.display = '';
+    clearAuthError();
+}
+
+// ─── Device ID ───
+function getDeviceId() {
+    let did = localStorage.getItem('mm_device_id');
+    if(!did) {
+        did = 'dev_' + Date.now() + '_' + Math.random().toString(36).slice(2,10);
+        localStorage.setItem('mm_device_id', did);
+    }
+    return did;
+}
+
+function handleAuthSubmit(e) {
+    e.preventDefault();
+    const email  = document.getElementById('auth-email').value.trim().toLowerCase();
+    const pass   = document.getElementById('auth-password').value;
+    const pseudo = document.getElementById('auth-username').value.trim();
+    const deviceId = getDeviceId();
+
+    if(authMode === 'register') {
+        // Vérifier si l'email existe déjà (sur n'importe quel appareil)
+        const existing = localStorage.getItem('account_' + email);
+        if(existing) {
+            const existAcc = JSON.parse(existing);
+            // Si le compte a été créé sur un autre appareil
+            if(existAcc.deviceId && existAcc.deviceId !== deviceId) {
+                showToast('⚠ Déjà connecté sur un autre appareil !');
+                // Afficher le message d'erreur dans le formulaire
+                showAuthError('Ce compte est déjà connecté sur un autre appareil.');
+            } else {
+                showToast('⚠ Cette adresse email est déjà utilisée !');
+                showAuthError('Cette adresse email est déjà utilisée.');
+            }
+            document.getElementById('auth-email').focus();
+            return;
+        }
+        const acc = { password: pass, username: pseudo || email.split('@')[0], deviceId: deviceId };
+        localStorage.setItem('account_' + email, JSON.stringify(acc));
+        showToast('✦ Compte créé avec succès !');
+        toggleAuthMode();
+        document.getElementById('auth-email').value = email;
+        document.getElementById('auth-password').value = '';
+        return;
+    }
+
+    // LOGIN
+    const saved = localStorage.getItem('account_' + email);
+    if(!saved) { showToast('⚠ Identifiants incorrects.'); showAuthError('Identifiants incorrects.'); return; }
+    const acc = JSON.parse(saved);
+
+    // Vérifier si le compte est connecté sur un autre appareil
+    if(acc.deviceId && acc.deviceId !== deviceId) {
+        showToast('⚠ Déjà connecté sur un autre appareil !');
+        showAuthError('Ce compte est déjà connecté sur un autre appareil.');
+        // Masquer l'œil (on ne montre pas le mot de passe)
+        const btnEye = document.getElementById('btn-eye');
+        if(btnEye) btnEye.style.display = 'none';
+        return;
+    }
+
+    if(acc.password !== pass) { showToast('⚠ Mot de passe incorrect.'); showAuthError('Mot de passe incorrect.'); return; }
+
+    clearAuthError();
+    currentEmail = email;
+    localStorage.setItem('mm_active_session', email);
+    setupUserUI(acc.username || email.split('@')[0]);
+    navTo('view-auth','view-home','flex');
+    renderTops(); renderBadges();
+}
+
+function showAuthError(msg) {
+    let el = document.getElementById('auth-error-msg');
+    if(!el) {
+        el = document.createElement('div');
+        el.id = 'auth-error-msg';
+        el.style.cssText = 'background:rgba(255,69,58,.1);border:1px solid rgba(255,69,58,.3);border-radius:8px;padding:10px 14px;font-size:.8rem;color:var(--red);font-weight:600;margin-bottom:14px;text-align:center;';
+        const form = document.getElementById('auth-form');
+        form.insertBefore(el, form.firstChild);
+    }
+    el.textContent = '⚠ ' + msg;
+    el.style.display = 'block';
+}
+function clearAuthError() {
+    const el = document.getElementById('auth-error-msg');
+    if(el) el.style.display = 'none';
+}
+
+// ─── Voir/masquer mot de passe ───
+function togglePasswordVisibility() {
+    const input = document.getElementById('auth-password');
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    updateEyeIcon(show);
+}
+function updateEyeIcon(visible) {
+    const icon = document.getElementById('eye-icon');
+    if(!icon) return;
+    if(visible) {
+        icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+    } else {
+        icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+    }
+}
+
+// ─── Mot de passe oublié ───
+function openForgotModal() {
+    document.getElementById('forgot-email').value = document.getElementById('auth-email').value || '';
+    document.getElementById('forgot-result').innerHTML = '';
+    document.getElementById('forgot-modal').classList.add('open');
+}
+function closeForgotModal() {
+    document.getElementById('forgot-modal').classList.remove('open');
+}
+function handleForgotPassword() {
+    const email = document.getElementById('forgot-email').value.trim().toLowerCase();
+    const res = document.getElementById('forgot-result');
+    if(!email) { res.innerHTML = '<p style="color:var(--red);font-size:.8rem;">Veuillez entrer votre email.</p>'; return; }
+    const saved = localStorage.getItem('account_' + email);
+    if(!saved) {
+        res.innerHTML = '<p style="color:var(--red);font-size:.8rem;">Aucun compte trouvé avec cet email.</p>';
+        return;
+    }
+    const acc = JSON.parse(saved);
+    res.innerHTML = '<div style="background:rgba(34,212,122,.08);border:1px solid rgba(34,212,122,.25);border-radius:8px;padding:12px 14px;font-size:.82rem;"><div style="color:var(--muted);margin-bottom:4px;">Mot de passe du compte :</div><div style="color:#fff;font-weight:700;font-size:1rem;letter-spacing:.5px;">' + acc.password + '</div></div>';
+}
+
+function handleLogout() {
+    // Stop everything
+    destroyPlayer();
+    localStorage.removeItem('mm_active_session');
+    currentEmail = '';
+    document.getElementById('home-topbar').classList.remove('visible');
+    navTo('view-home','view-auth','flex');
+}
+
+function setupUserUI(name) {
+    document.getElementById('home-topbar').classList.add('visible');
+    document.getElementById('user-name').textContent   = name;
+    document.getElementById('user-avatar').textContent = name.charAt(0).toUpperCase();
+    const isAdm = isAdmin();
+    document.getElementById('btn-admin-dd').style.display = isAdm ? 'flex' : 'none';
+    document.getElementById('dd-status').textContent = isAdm ? '⭐ Administrateur' : 'Membre';
+    document.getElementById('dd-status').style.color  = isAdm ? 'var(--gold)' : '';
+    document.getElementById('dd-sub').textContent = isAdm ? 'Accès complet' : 'Compte Actif';
+    document.getElementById('dd-sub').style.color  = isAdm ? 'var(--gold)' : '';
+}
+
+function isAdmin() { return currentEmail === ADMIN_EMAIL; }
+
+// ─── Dropdowns ───
+function toggleProfileDropdown(e) {
+    e.stopPropagation();
+    const dd  = document.getElementById('profile-dropdown');
+    const chev= document.getElementById('p-chev');
+    const open= dd.classList.toggle('open');
+    chev.classList.toggle('up', open);
+    if(open) closeNotifPanel();
+}
+
+function toggleNotifPanel(e) {
+    e.stopPropagation();
+    const panel = document.getElementById('notif-panel');
+    const wasOpen = panel.classList.contains('open');
+    closeAllDropdowns();
+    if(!wasOpen) {
+        panel.classList.add('open');
+        markNotifsRead();
+        renderNotifPanel();
+    }
+}
+
+function closeNotifPanel() { document.getElementById('notif-panel').classList.remove('open'); }
+function closeAllDropdowns() {
+    document.getElementById('profile-dropdown').classList.remove('open');
+    document.getElementById('p-chev').classList.remove('up');
+    closeNotifPanel();
+}
+
+document.addEventListener('click', closeAllDropdowns);
+
+// ─── Auto-login ───
+window.addEventListener('DOMContentLoaded', () => {
+    const session = localStorage.getItem('mm_active_session');
+    if(session) {
+        const acc = JSON.parse(localStorage.getItem(`account_${session}`) || 'null');
+        if(acc) {
+            currentEmail = session;
+            // Skip auth, go straight to home
+            document.getElementById('view-auth').style.display = 'none';
+            document.getElementById('view-auth').classList.remove('active-flex');
+            const home = document.getElementById('view-home');
+            home.style.display = 'flex';
+            home.style.opacity = '1';
+            home.classList.add('active-flex');
+            setupUserUI(acc.username || session);
+            renderTops();
+            renderBadges();
+        }
+    }
+
+    // Textarea listener
+    const ta = document.getElementById('review-textarea');
+    if(ta) ta.addEventListener('input', validateReviewForm);
+
+    // Email input: vérifier appareil en temps réel (mode login)
+    const emailInput = document.getElementById('auth-email');
+    if(emailInput) {
+        emailInput.addEventListener('input', function() {
+            clearAuthError();
+            const btnEye = document.getElementById('btn-eye');
+            const email = this.value.trim().toLowerCase();
+            if(authMode === 'login' && email) {
+                const saved = localStorage.getItem('account_' + email);
+                if(saved) {
+                    const acc = JSON.parse(saved);
+                    const deviceId = getDeviceId();
+                    if(acc.deviceId && acc.deviceId !== deviceId) {
+                        // Compte sur autre appareil : masquer l'œil
+                        if(btnEye) btnEye.style.display = 'none';
+                    } else {
+                        if(btnEye) btnEye.style.display = '';
+                    }
+                } else {
+                    if(btnEye) btnEye.style.display = '';
+                }
+            } else {
+                if(btnEye) btnEye.style.display = '';
+            }
+        });
+    }
+
+    // Close suggest modal on backdrop
+    document.getElementById('suggest-confirm-modal').addEventListener('click', function(ev){
+        if(ev.target === this) closeSuggestModal();
+    });
+    document.getElementById('review-modal').addEventListener('click', function(ev){
+        if(ev.target === this) closeReviewModal();
+    });
+    document.getElementById('source-modal').addEventListener('click', function(ev){
+        if(ev.target === this) closeSourceModal();
+    });
+
+    setInterval(updateCountdown, 1000);
+    setInterval(renderNotifBell, 60000);
+});
+
+// ═══════════════════════════════════════════════════════
+//  COUNTDOWN
+// ═══════════════════════════════════════════════════════
+function updateCountdown() {
+    const now   = new Date();
+    const next  = new Date();
+    let daysUntilMonday = (1 + 7 - now.getDay()) % 7 || 7;
+    next.setDate(now.getDate() + daysUntilMonday);
+    next.setHours(0,0,0,0);
+    if(next.getTime() === now.getTime()) next.setDate(next.getDate()+7);
+    const diff = next.getTime() - now.getTime();
+
+    const store = JSON.parse(localStorage.getItem('mm_weekly_views'));
+    const WEEK  = 7*24*3600*1000;
+    if(now.getTime() >= store.lastReset + WEEK || store.lastReset === 0) {
+        store.dataset = {};
+        store.lastReset = getPrevMonday();
+        localStorage.setItem('mm_weekly_views', JSON.stringify(store));
+        renderTops();
+    }
+
+    const d = Math.floor(diff/(86400000));
+    const h = Math.floor((diff%86400000)/3600000);
+    const m = Math.floor((diff%3600000)/60000);
+    const s = Math.floor((diff%60000)/1000);
+    const el = document.getElementById('weekly-countdown');
+    if(el) el.textContent = `Reset du Top dans : ${d}j ${h}h ${m}m ${s}s`;
+}
+function getPrevMonday() {
+    const d = new Date();
+    const day = d.getDay(), diff = d.getDate() - day + (day===0?-6:1);
+    const m = new Date(d.setDate(diff)); m.setHours(0,0,0,0);
+    return m.getTime();
+}
+
+// ═══════════════════════════════════════════════════════
+//  TOP 10
+// ═══════════════════════════════════════════════════════
+function toggleTopsDisplay() {
+    const sec  = document.getElementById('section-tops');
+    const btn  = document.getElementById('btn-toggle-tops');
+    const tabs = document.getElementById('tops-tabs');
+    const open = sec.style.display === 'none';
+    sec.style.display = open ? 'block' : 'none';
+    tabs.classList.toggle('visible', open);
+    btn.textContent = open ? "Masquer le Top 10 de la semaine" : "Afficher le Top 10 de la semaine";
+    if(open) sec.scrollIntoView({behavior:'smooth'});
+}
+function switchTopTab(type) {
+    document.querySelectorAll('.top-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(`tab-${type}`).classList.add('active');
+    document.querySelectorAll('.top-section').forEach(s => s.classList.remove('active'));
+    document.getElementById(`sec-${type}`).classList.add('active');
+}
+async function renderTops() {
+    const store = JSON.parse(localStorage.getItem('mm_weekly_views')).dataset;
+    let films=[], series=[], animes=[];
+    let tv=0, ts=0, ta=0;
+    for(let key in store) {
+        const [id,type] = key.split('_');
+        const cnt = store[key];
+        if(type==='film')  { films.push({id,views:cnt});  tv+=cnt; }
+        else if(type==='série') { series.push({id,views:cnt}); ts+=cnt; }
+        else if(type==='anime') { animes.push({id,views:cnt}); ta+=cnt; }
+    }
+    films.sort((a,b)=>b.views-a.views);
+    series.sort((a,b)=>b.views-a.views);
+    animes.sort((a,b)=>b.views-a.views);
+    await buildTopRow('top-film',  films.slice(0,10),  tv, 'film');
+    await buildTopRow('top-série', series.slice(0,10), ts, 'série');
+    await buildTopRow('top-anime', animes.slice(0,10), ta, 'anime');
+}
+async function buildTopRow(elId, list, total, type) {
+    const c = document.getElementById(elId);
+    c.innerHTML = '';
+    if(!list.length) { c.innerHTML=`<p style="color:var(--muted);font-size:.82rem;padding-left:12px;">Aucun visionnage cette semaine.</p>`; return; }
+    for(let i=0;i<list.length;i++) {
+        const info = await fetchTMDB((type==='film'?'movie/':'tv/')+list[i].id);
+        if(!info) continue;
+        const pct = total>0 ? Math.round((list[i].views/total)*100) : 0;
+        const card = document.createElement('div');
+        card.className = 'netflix-card';
+        const img = info.poster_path ? `https://image.tmdb.org/t/p/w200${info.poster_path}` : '';
+        card.innerHTML = `<img class="netflix-poster" src="${img}" loading="lazy" alt=""><div class="netflix-num">${i+1}</div><div class="pct-badge">${pct}% vues</div>`;
+        c.appendChild(card);
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+//  TMDB FETCH
+// ═══════════════════════════════════════════════════════
+async function fetchTMDB(endpoint) {
+    try {
+        const sep = endpoint.includes('?') ? '&' : '?';
+        const extras = /^(movie|tv)\/\d+$/.test(endpoint) ? '&append_to_response=videos,credits' : '';
+        const res = await fetch(`https://api.themoviedb.org/3/${endpoint}${sep}api_key=${TMDB_KEY}&language=fr-FR${extras}`);
+        if(res.ok) return await res.json();
+    } catch(e){}
+    return null;
+}
+
+// ═══════════════════════════════════════════════════════
+//  PROCESS LINK
+// ═══════════════════════════════════════════════════════
+function processLink() {
+    const raw = document.getElementById('stream-link').value.trim();
+    if(!raw) return;
+    const parts = raw.split('?');
+    if(parts.length < 3) return;
+    const type   = parts[parts.length-1].trim().toLowerCase();
+    const tmdbId = parts[parts.length-2].trim();
+    mediaData = { src1: parts[0], src2: parts[1], type, tmdbId };
+    trackView(tmdbId, type);
+    openDetailsPage(tmdbId, type);
+}
+function trackView(id, type) {
+    const store = JSON.parse(localStorage.getItem('mm_weekly_views'));
+    const key = `${id}_${type}`;
+    store.dataset[key] = (store.dataset[key]||0)+1;
+    localStorage.setItem('mm_weekly_views', JSON.stringify(store));
+    renderTops();
+}
+
+// ═══════════════════════════════════════════════════════
+//  DETAILS PAGE
+// ═══════════════════════════════════════════════════════
+async function openDetailsPage(id, type) {
+    navTo('view-home','view-details','flex');
+
+    // Clear old trailer to avoid background playback
+    document.getElementById('trailer-frame').innerHTML = '';
+    document.getElementById('trailer-zone').style.display = 'none';
+
+    const data = await fetchTMDB(type==='film' ? `movie/${id}` : `tv/${id}`);
+    if(!data) return;
+
+    const detPage = document.getElementById('view-details');
+    if(data.backdrop_path) {
+        detPage.style.backgroundImage = `url(https://image.tmdb.org/t/p/w1280${data.backdrop_path})`;
+    } else {
+        detPage.style.backgroundImage = 'none';
+    }
+
+    const poster = data.poster_path ? `https://image.tmdb.org/t/p/w400${data.poster_path}` : '';
+    document.getElementById('det-poster').src     = poster;
+    document.getElementById('det-title').textContent = data.title || data.name;
+    document.getElementById('det-synopsis').textContent = data.overview || "Aucun résumé disponible.";
+    document.getElementById('det-year').textContent = (data.release_date||data.first_air_date||'----').substring(0,4);
+    document.getElementById('det-duration').textContent = type==='film' ? `${data.runtime||0}m` : `${data.number_of_seasons} Saison(s)`;
+    document.getElementById('det-rating').textContent = `★ ${(data.vote_average||0).toFixed(1)}`;
+
+    const genresBox = document.getElementById('det-genres');
+    genresBox.innerHTML = '';
+    if(data.genres) data.genres.forEach(g => {
+        const t = document.createElement('span'); t.className='genre-tag'; t.textContent=g.name; genresBox.appendChild(t);
+    });
+
+    renderVotes(id, type);
+    checkResume(id, type, poster);
+
+    const mainBtn    = document.getElementById('main-play-btn');
+    const seriesZone = document.getElementById('series-zone');
+
+    if(type==='film') {
+        seriesZone.style.display = 'none';
+        document.getElementById('play-zone').style.display = 'block';
+        mainBtn.onclick = () => { resumeStartTime=0; openSourceModal(); };
+    } else {
+        document.getElementById('play-zone').style.display = 'none';
+        seriesZone.style.display = 'block';
+        totalSeasons = data.number_of_seasons;
+        await buildSeriesBrowser(id, data.number_of_seasons);
+    }
+
+    // Trailer — only inject iframe when user can see it
+    const tzEl = document.getElementById('trailer-zone');
+    if(data.videos && data.videos.results) {
+        const trailer = data.videos.results.find(v=>v.type==="Trailer"&&v.site==="YouTube");
+        if(trailer) {
+            tzEl.style.display = 'block';
+            // Use lazy loading trick: only set src when visible
+            const tfEl = document.getElementById('trailer-frame');
+            // Store key for lazy load
+            tfEl.dataset.ytKey = trailer.key;
+            tfEl.innerHTML = `<div id="trailer-placeholder" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#000;border-radius:var(--r-md);cursor:pointer;" onclick="loadTrailer('${trailer.key}')">
+                <div style="text-align:center;">
+                    <div style="width:60px;height:60px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:1.5rem;">▶</div>
+                    <div style="font-size:.82rem;color:var(--muted2);font-weight:600;">Cliquer pour charger la bande-annonce</div>
+                </div>
+            </div>`;
+        }
+    }
+}
+
+function loadTrailer(key) {
+    document.getElementById('trailer-frame').innerHTML =
+        `<iframe src="https://www.youtube.com/embed/${key}?autoplay=1" style="width:100%;height:100%;border:none;" allowfullscreen allow="autoplay"></iframe>`;
+}
+
+// ─── Resume ───
+function progressKey(tmdbId, type) { return `${currentEmail}__${tmdbId}_${type}`; }
+function checkResume(id, type, poster) {
+    const store = JSON.parse(localStorage.getItem('mm_progress_tracks'));
+    const key   = progressKey(id, type);
+    const block = document.getElementById('resume-block');
+    if(store[key]) {
+        const t = store[key];
+        block.style.display = 'block';
+        const pct = t.duration>0 ? (t.time/t.duration)*100 : 50;
+        document.getElementById('resume-bar').style.width = `${pct}%`;
+        if(type==='film') {
+            document.getElementById('resume-text').textContent = `Reprendre le film à ${fmtSec(t.time)}`;
+            document.getElementById('resume-thumb').src = poster;
+        } else {
+            document.getElementById('resume-text').textContent = `Reprendre S${t.season} Ep.${t.episodeNum} à ${fmtSec(t.time)}`;
+            document.getElementById('resume-thumb').src = t.stillPath ? `https://image.tmdb.org/t/p/w200${t.stillPath}` : poster;
+        }
+    } else {
+        block.style.display = 'none';
+    }
+}
+function triggerResume() {
+    if(!mediaData) return;
+    const store = JSON.parse(localStorage.getItem('mm_progress_tracks'));
+    const key   = progressKey(mediaData.tmdbId, mediaData.type);
+    const t     = store[key];
+    if(!t) return;
+    resumeStartTime = t.time;
+    if(mediaData.type==='film') {
+        openSourceModal();
+    } else {
+        activeSeasonNum = t.season;
+        activeEpIdx     = t.episodeIdx;
+        document.querySelectorAll('.s-tab').forEach((tab,i)=>{
+            tab.classList.toggle('active', i===(activeSeasonNum-1));
+        });
+        fetchTMDB(`tv/${mediaData.tmdbId}/season/${activeSeasonNum}`).then(data=>{
+            if(data&&data.episodes) {
+                seasonEpisodes = data.episodes;
+                const ep = seasonEpisodes[activeEpIdx];
+                if(ep) launchPlayer(mediaData.src1, ep.name);
+            }
+        });
+    }
+}
+function deleteProgress() {
+    if(!mediaData) return;
+    const store = JSON.parse(localStorage.getItem('mm_progress_tracks'));
+    delete store[progressKey(mediaData.tmdbId, mediaData.type)];
+    localStorage.setItem('mm_progress_tracks', JSON.stringify(store));
+    document.getElementById('resume-block').style.display = 'none';
+}
+function saveProgress(time) {
+    if(!mediaData || time<5) return;
+    const store = JSON.parse(localStorage.getItem('mm_progress_tracks'));
+    const key   = progressKey(mediaData.tmdbId, mediaData.type);
+    const dur   = player.duration || 0;
+    if(mediaData.type==='film') {
+        store[key] = { time, duration:dur };
+    } else if(activeEpIdx>=0 && seasonEpisodes[activeEpIdx]) {
+        const ep = seasonEpisodes[activeEpIdx];
+        store[key] = { time, duration:dur, season:activeSeasonNum, episodeIdx:activeEpIdx, episodeNum:ep.episode_number, stillPath:ep.still_path||null };
+    }
+    localStorage.setItem('mm_progress_tracks', JSON.stringify(store));
+}
+
+// ─── Votes ───
+function renderVotes(id, type) {
+    const key   = `${id}_${type}`;
+    const store = JSON.parse(localStorage.getItem('mm_votes_v2'));
+    if(!store[key]) store[key] = {};
+    const entries = Object.values(store[key]);
+    const count   = entries.length;
+    const avg     = count>0 ? (entries.reduce((a,b)=>a+b,0)/count).toFixed(1) : '0.0';
+    document.getElementById('vote-avg').textContent   = avg;
+    document.getElementById('vote-count').textContent = count;
+    const userVote = store[key][currentEmail]||0;
+    const row = document.getElementById('stars-row'); row.innerHTML='';
+    for(let i=1;i<=10;i++) {
+        const s = document.createElement('span');
+        s.className = `star-btn${i<=userVote?' on':''}`;
+        s.innerHTML = '★';
+        s.onclick = ()=>{ store[key][currentEmail]=i; localStorage.setItem('mm_votes_v2',JSON.stringify(store)); renderVotes(id,type); };
+        row.appendChild(s);
+    }
+}
+
+// ─── Series browser ───
+async function buildSeriesBrowser(seriesId, total) {
+    const tabs = document.getElementById('season-tabs'); tabs.innerHTML='';
+    for(let i=1;i<=total;i++) {
+        const tab = document.createElement('div');
+        tab.className = `s-tab${i===1?' active':''}`;
+        tab.textContent = `Saison ${i}`;
+        tab.onclick = ()=>{
+            document.querySelectorAll('.s-tab').forEach(t=>t.classList.remove('active'));
+            tab.classList.add('active'); activeSeasonNum=i; loadEpisodes(seriesId,i);
+        };
+        tabs.appendChild(tab);
+    }
+    activeSeasonNum=1;
+    await loadEpisodes(seriesId, 1);
+}
+async function loadEpisodes(seriesId, season) {
+    const grid = document.getElementById('episodes-grid');
+    grid.style.opacity='0';
+    const data = await fetchTMDB(`tv/${seriesId}/season/${season}`);
+    if(data&&data.episodes) {
+        await new Promise(r=>setTimeout(r,120));
+        grid.innerHTML='';
+        seasonEpisodes = data.episodes;
+        data.episodes.forEach((ep,idx)=>{
+            const card = document.createElement('div');
+            card.className = `ep-card${idx===activeEpIdx&&season===activeSeasonNum?' playing':''}`;
+            card.id = `ep-${idx}`;
+            card.onclick = ()=>{
+                if(!mediaData?.src1) { alert("Veuillez d'abord analyser un lien média valide."); return; }
+                document.querySelectorAll('.ep-card').forEach(c=>c.classList.remove('playing'));
+                card.classList.add('playing');
+                activeEpIdx = idx; resumeStartTime=0;
+                setTimeout(()=>launchPlayer(mediaData.src1, ep.name), 30);
+            };
+            const thumb = ep.still_path ? `https://image.tmdb.org/t/p/w200${ep.still_path}` : document.getElementById('det-poster').src;
+            card.innerHTML = `<div class="ep-img"><img src="${thumb}" loading="lazy" alt=""></div><div class="ep-label">Épisode ${ep.episode_number}</div>`;
+            grid.appendChild(card);
+        });
+        grid.style.opacity='1';
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+//  SOURCE MODAL
+// ═══════════════════════════════════════════════════════
+function openSourceModal() {
+    document.getElementById('source-modal').classList.add('open');
+    const src1 = mediaData?.src1||'';
+    const src2 = mediaData?.src2||'';
+    const title = document.getElementById('det-title').textContent;
+    setupSrcBtn('src-hd-btn',  'src-hd-pill',  src1, title);
+    setupSrcBtn('src-uhd-btn', 'src-uhd-pill', src2, title);
+}
+function setupSrcBtn(btnId, pillId, url, label) {
+    const btn  = document.getElementById(btnId);
+    const pill = document.getElementById(pillId);
+    const empty = !url || url.toLowerCase()==='vide' || !url.trim();
+    pill.textContent = empty ? 'Non dispo' : 'Disponible';
+    pill.className   = `src-pill ${empty?'ko':'ok'}`;
+    btn.disabled     = empty;
+    btn.onclick      = empty ? null : ()=>{ closeSourceModal(); launchPlayer(url, label); };
+}
+function closeSourceModal() { document.getElementById('source-modal').classList.remove('open'); }
+
+// ═══════════════════════════════════════════════════════
+//  PLAYER  — optimized for smooth playback
+// ═══════════════════════════════════════════════════════
+const player = document.getElementById('main-player');
+let progressSaveInterval = null;
+
+function destroyPlayer() {
+    if(progressSaveInterval) { clearInterval(progressSaveInterval); progressSaveInterval=null; }
+    if(!player.paused) {
+        saveProgress(player.currentTime);
+        player.pause();
+    }
+    player.removeAttribute('src');
+    player.load();
+    if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+    document.getElementById('view-theater').style.display = 'none';
+}
+
+function launchPlayer(url, titleLabel) {
+    const theater = document.getElementById('view-theater');
+    theater.style.display = 'flex';
+    document.getElementById('p-title').textContent = titleLabel;
+
+    // Next episode button
+    const nextBtn = document.getElementById('p-next-btn');
+    if(mediaData&&mediaData.type!=='film'&&activeEpIdx>=0) {
+        nextBtn.style.display='inline-flex';
+        if(isLastEp()) { nextBtn.textContent='Fin de Série'; nextBtn.style.opacity='.45'; }
+        else if(activeEpIdx===seasonEpisodes.length-1) { nextBtn.textContent='Saison Suivante ▶'; nextBtn.style.opacity='1'; }
+        else { nextBtn.textContent='Épisode Suivant ▶'; nextBtn.style.opacity='1'; }
+    } else {
+        nextBtn.style.display='none';
+    }
+
+    const spinner = document.getElementById('p-spinner');
+    spinner.style.display='block';
+
+    // Stop old src cleanly before setting new one
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
+
+    // CRITICAL OPTIMIZATIONS for smooth playback:
+    player.preload = 'auto';
+
+    // Set source and begin loading
+    player.src = url;
+
+    // Handle resume
+    const handleMetadata = () => {
+        if(resumeStartTime > 0) {
+            player.currentTime = resumeStartTime;
+            resumeStartTime = 0;
+        }
+        player.removeEventListener('loadedmetadata', handleMetadata);
+    };
+    player.addEventListener('loadedmetadata', handleMetadata);
+
+    // Try to play
+    const playPromise = player.play();
+    if(playPromise !== undefined) {
+        playPromise.catch(()=>{ /* autoplay blocked, user needs to tap */ });
+    }
+
+    showPlayerUI();
+
+    // Save progress every 5s (not every timeupdate to save CPU)
+    if(progressSaveInterval) clearInterval(progressSaveInterval);
+    progressSaveInterval = setInterval(()=>{ saveProgress(player.currentTime); }, 5000);
+}
+
+// ─── Player events ───
+player.addEventListener('waiting',   ()=>{ document.getElementById('p-spinner').style.display='block'; });
+player.addEventListener('playing',   ()=>{ document.getElementById('p-spinner').style.display='none'; document.getElementById('p-play-btn').textContent='❚❚'; });
+player.addEventListener('pause',     ()=>{ document.getElementById('p-play-btn').textContent='▶'; });
+player.addEventListener('timeupdate',()=>{ syncControls(); });
+player.addEventListener('ended',     ()=>{ playNextEpisode(); });
+
+// Stalled/error recovery
+player.addEventListener('stalled', ()=>{
+    const inf = document.getElementById('p-buffer-info');
+    inf.style.display='block';
+    setTimeout(()=>{ inf.style.display='none'; },3000);
+});
+player.addEventListener('canplay', ()=>{ document.getElementById('p-buffer-info').style.display='none'; });
+
+function syncControls() {
+    if(!player.duration) return;
+    const pct = (player.currentTime/player.duration)*100;
+    document.getElementById('p-tl-fill').style.width = `${pct}%`;
+    document.getElementById('p-time').textContent = `${fmtSec(player.currentTime)} / ${fmtSec(player.duration)}`;
+}
+
+function togglePlay() {
+    if(player.paused) { player.play(); }
+    else { player.pause(); showPlayerUI(); }
+}
+function seek(s) { player.currentTime = Math.max(0, player.currentTime+s); }
+function scrubTimeline(e) {
+    const b = e.currentTarget.getBoundingClientRect();
+    const r = Math.max(0, Math.min(1, (e.clientX-b.left)/b.width));
+    player.currentTime = r * player.duration;
+}
+function toggleMute() {
+    player.muted = !player.muted;
+    const path = document.querySelector('#p-vol-svg path');
+    if(player.muted) {
+        path.setAttribute('d','M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.21.05-.42.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z');
+    } else {
+        path.setAttribute('d','M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z');
+    }
+}
+function toggleFullscreen() {
+    const w = document.getElementById('p-wrap');
+    if(!document.fullscreenElement) w.requestFullscreen().catch(()=>{});
+    else document.exitFullscreen();
+}
+function showPlayerUI() {
+    document.getElementById('p-wrap').classList.remove('ui-hidden');
+    if(uiTimer) clearTimeout(uiTimer);
+    uiTimer = setTimeout(()=>{ if(!player.paused) document.getElementById('p-wrap').classList.add('ui-hidden'); },3000);
+}
+function closeTheater() {
+    saveProgress(player.currentTime);
+    destroyPlayer();
+    // Go back to details
+    const det = document.getElementById('view-details');
+    det.style.display='flex'; det.style.opacity='1'; det.classList.add('active-flex');
+    if(mediaData) {
+        checkResume(mediaData.tmdbId, mediaData.type, document.getElementById('det-poster').src);
+    }
+}
+
+// ─── Next episode ───
+function isLastEp() { return activeSeasonNum===totalSeasons && activeEpIdx===seasonEpisodes.length-1; }
+async function playNextEpisode() {
+    if(!mediaData||mediaData.type==='film') return;
+    resumeStartTime=0;
+    if(activeEpIdx < seasonEpisodes.length-1) {
+        activeEpIdx++;
+        document.querySelectorAll('.ep-card').forEach(c=>c.classList.remove('playing'));
+        const c = document.getElementById(`ep-${activeEpIdx}`); if(c) c.classList.add('playing');
+        launchPlayer(mediaData.src1, seasonEpisodes[activeEpIdx].name);
+    } else if(activeSeasonNum < totalSeasons) {
+        activeSeasonNum++;
+        const data = await fetchTMDB(`tv/${mediaData.tmdbId}/season/${activeSeasonNum}`);
+        if(data&&data.episodes&&data.episodes.length>0) {
+            seasonEpisodes = data.episodes; activeEpIdx=0;
+            document.querySelectorAll('.s-tab').forEach((t,i)=>t.classList.toggle('active',i===activeSeasonNum-1));
+            await loadEpisodes(mediaData.tmdbId, activeSeasonNum);
+            launchPlayer(mediaData.src1, seasonEpisodes[0].name);
+        }
+    } else {
+        alert("Vous avez terminé le dernier épisode de la dernière saison !");
+        closeTheater();
+    }
+}
+
+// ─── Keyboard shortcuts ───
+document.addEventListener('keydown', e=>{
+    if(document.getElementById('view-theater').style.display!=='flex') return;
+    if(e.code==='Space') { e.preventDefault(); togglePlay(); }
+    if(e.code==='ArrowRight') seek(10);
+    if(e.code==='ArrowLeft')  seek(-10);
+    if(e.code==='KeyF') toggleFullscreen();
+    if(e.code==='KeyM') toggleMute();
+    if(e.code==='Escape') closeTheater();
+});
+
+// ═══════════════════════════════════════════════════════
+//  REVIEWS
+// ═══════════════════════════════════════════════════════
+function openReviewsPage() { renderReviewsPage(); navTo('view-home','view-reviews','flex'); }
+function renderReviewsPage() {
+    const reviews = JSON.parse(localStorage.getItem('mm_reviews')||'[]').slice().reverse();
+    const list = document.getElementById('reviews-list');
+    if(!reviews.length) {
+        list.innerHTML=`<div class="reviews-empty"><span style="font-size:2rem;display:block;margin-bottom:10px;">💬</span>Aucun avis pour l'instant.</div>`;
+        return;
+    }
+    list.innerHTML = reviews.map(buildReviewCard).join('');
+}
+function buildReviewCard(r) {
+    let stars='';
+    for(let i=1;i<=5;i++) stars+=`<span class="r-star${i<=r.rating?' lit':''}">★</span>`;
+    const d = new Date(r.date).toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'});
+    return `<div class="review-card">
+        <div class="review-hdr">
+            <div class="review-avatar">${r.avatar}</div>
+            <div class="review-meta"><div class="review-pseudo">${esc(r.pseudo)}</div><div class="review-stars-row">${stars}</div></div>
+            <div class="review-date">${d}</div>
+        </div>
+        <div class="review-msg">${esc(r.message)}</div>
+    </div>`;
+}
+function openReviewModal() {
+    if(!currentEmail) { alert("Connectez-vous pour laisser un avis."); return; }
+    selectedStar=0;
+    document.getElementById('review-textarea').value='';
+    document.getElementById('modal-note-lbl').textContent='Sélectionnez une note';
+    document.querySelectorAll('.m-star').forEach(s=>s.classList.remove('on'));
+    document.getElementById('btn-submit-review').disabled=true;
+    document.getElementById('review-modal').classList.add('open');
+}
+function closeReviewModal() { document.getElementById('review-modal').classList.remove('open'); }
+function selectStar(val) {
+    selectedStar=val;
+    document.querySelectorAll('.m-star').forEach(s=>s.classList.toggle('on', parseInt(s.dataset.val)<=val));
+    document.getElementById('modal-note-lbl').textContent = starLabels[val];
+    validateReviewForm();
+}
+function validateReviewForm() {
+    const msg = document.getElementById('review-textarea').value.trim();
+    document.getElementById('btn-submit-review').disabled = !(selectedStar>0&&msg.length>0);
+}
+function submitReview() {
+    const msg = document.getElementById('review-textarea').value.trim();
+    if(!selectedStar||!msg) return;
+    const acc = JSON.parse(localStorage.getItem(`account_${currentEmail}`)||'{}');
+    const pseudo = acc.username || currentEmail.split('@')[0];
+    const review = { pseudo, avatar:pseudo.charAt(0).toUpperCase(), rating:selectedStar, message:msg, date:Date.now() };
+    const reviews = JSON.parse(localStorage.getItem('mm_reviews')||'[]');
+    reviews.push(review);
+    localStorage.setItem('mm_reviews', JSON.stringify(reviews));
+    closeReviewModal();
+    renderBadges();
+    showToast('✦ Avis publié avec succès !');
+}
+function renderBadges() {
+    const reviews = JSON.parse(localStorage.getItem('mm_reviews')||'[]');
+    const suggs   = JSON.parse(localStorage.getItem('mm_suggestions')||'[]');
+    const rb = document.getElementById('review-count-badge');  if(rb) rb.textContent=reviews.length;
+    const sb = document.getElementById('suggest-count-badge'); if(sb) sb.textContent=suggs.length;
+    renderNotifBell();
+}
+
+// ═══════════════════════════════════════════════════════
+//  SUGGESTIONS
+// ═══════════════════════════════════════════════════════
+function getSuggestions() { return JSON.parse(localStorage.getItem('mm_suggestions')||'[]'); }
+function saveSuggestions(arr) { localStorage.setItem('mm_suggestions',JSON.stringify(arr)); }
+
+function openSuggestionsPage() {
+    renderSuggestionsPage();
+    document.getElementById('suggest-results-grid').innerHTML='';
+    document.getElementById('suggest-search-input').value='';
+    navTo('view-home','view-suggestions','flex');
+}
+async function searchSuggestContent() {
+    const q = document.getElementById('suggest-search-input').value.trim();
+    if(!q) return;
+    const grid = document.getElementById('suggest-results-grid');
+    grid.innerHTML=`<p style="color:var(--muted);font-size:.82rem;grid-column:1/-1;text-align:center;padding:20px 0;">Recherche en cours...</p>`;
+
+    const enc = encodeURIComponent(q);
+    const [mr,tr] = await Promise.all([
+        fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_KEY}&language=fr-FR&query=${enc}&page=1`),
+        fetch(`https://api.themoviedb.org/3/search/tv?api_key=${TMDB_KEY}&language=fr-FR&query=${enc}&page=1`)
+    ]);
+    const md = mr.ok ? await mr.json() : null;
+    const td = tr.ok ? await tr.json() : null;
+    const suggs = getSuggestions();
+    let all = [];
+    if(md?.results) md.results.forEach(r=>{ if(r.poster_path) all.push({...r,_type:'film'}); });
+    if(td?.results) td.results.forEach(r=>{ if(r.poster_path) all.push({...r,_type:'serie'}); });
+    all.sort((a,b)=>(b.popularity||0)-(a.popularity||0));
+    all=all.slice(0,18);
+
+    grid.innerHTML='';
+    if(!all.length) { grid.innerHTML=`<p style="color:var(--muted);font-size:.82rem;grid-column:1/-1;text-align:center;padding:20px 0;">Aucun résultat trouvé.</p>`; return; }
+
+    const rem = getCooldownRem();
+    if(rem>0&&!isAdmin()) {
+        const banner=document.createElement('div');
+        banner.style.cssText='grid-column:1/-1;background:rgba(255,69,58,.07);border:1px solid rgba(255,69,58,.18);border-radius:9px;padding:10px 14px;text-align:center;font-size:.8rem;color:var(--red);font-weight:700;';
+        banner.innerHTML=`⏱ Tu pourras faire une nouvelle suggestion dans : <span id="search-cd-timer" style="color:#fff;font-weight:900;">${fmtCd(rem)}</span>`;
+        grid.appendChild(banner);
+        if(window._scdI) clearInterval(window._scdI);
+        window._scdI=setInterval(()=>{
+            const r=getCooldownRem();
+            const el=document.getElementById('search-cd-timer');
+            if(el) el.textContent=fmtCd(r);
+            if(r<=0){clearInterval(window._scdI);banner.remove();}
+        },1000);
+    }
+
+    all.forEach(r=>{
+        const tmdbId=r.id, type=r._type;
+        const title=r.title||r.name;
+        const year=(r.release_date||r.first_air_date||'').substring(0,4);
+        const poster=`https://image.tmdb.org/t/p/w200${r.poster_path}`;
+        const typeLabel=type==='film'?'🎬 Film':'📺 Série';
+        const allForThis=suggs.filter(s=>s.tmdbId==tmdbId);
+        let topStatus=null;
+        if(allForThis.some(s=>s.status==='ok')) topStatus='ok';
+        else if(allForThis.some(s=>s.status==='soon')) topStatus='soon';
+        else if(allForThis.some(s=>s.status==='no')) topStatus='no';
+        else if(allForThis.length>0) topStatus='pending';
+
+        let overlay='';
+        if(topStatus==='ok') overlay=`<div class="src-status-overlay ok">✓</div>`;
+        else if(topStatus==='soon') overlay=`<div class="src-status-overlay soon">⏳</div>`;
+        else if(topStatus==='no') overlay=`<div class="src-status-overlay no">✕</div>`;
+        else if(topStatus==='pending') overlay=`<div class="src-status-overlay" style="background:rgba(255,255,255,.18);">💬</div>`;
+
+        let reactHtml='';
+        if(allForThis.length>0) {
+            const pseudos=[...new Set(allForThis.map(s=>s.pseudo))].slice(0,3);
+            const avs=pseudos.map(p=>`<span style="width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;font-size:.48rem;font-weight:900;display:inline-flex;align-items:center;justify-content:center;">${p.charAt(0).toUpperCase()}</span>`).join('');
+            const more=allForThis.length>3?`<span style="font-size:.58rem;color:var(--muted);font-weight:700;">+${allForThis.length-3}</span>`:'';
+            reactHtml=`<div style="padding:0 7px 5px;display:flex;align-items:center;gap:3px;">${avs}${more}</div>`;
+        }
+
+        const alreadyPosted=allForThis.some(s=>s.email===currentEmail);
+        const card=document.createElement('div');
+        card.className='suggest-result-card';
+        card.innerHTML=`<img src="${poster}" alt="${esc(title)}" loading="lazy">${overlay}<div class="src-card-title">${esc(title)}</div><div class="src-card-year">${typeLabel}${year?' • '+year:''}</div>${reactHtml}`;
+        if(!alreadyPosted) {
+            card.onclick=()=>submitSuggestionDirect({tmdbId,type,title,year,poster});
+        } else { card.style.opacity='.65'; card.style.cursor='default'; card.title='Déjà suggéré'; }
+        grid.appendChild(card);
+    });
+}
+
+function getCooldownRem() {
+    if(isAdmin()) return 0;
+    const last=parseInt(localStorage.getItem(`mm_last_suggest_${currentEmail}`)||'0');
+    if(!last) return 0;
+    const r=SUGGEST_COOLDOWN-(Date.now()-last);
+    return r>0?r:0;
+}
+function setCooldownTime() { localStorage.setItem(`mm_last_suggest_${currentEmail}`,Date.now().toString()); }
+function fmtCd(ms) {
+    const s=Math.ceil(ms/1000),m=Math.floor(s/60),ss=s%60;
+    return m>0?`${m}m ${ss<10?'0':''}${ss}s`:`${ss}s`;
+}
+
+function submitSuggestionDirect(item) {
+    if(!currentEmail){ alert("Connectez-vous pour faire une suggestion."); return; }
+    const suggs=getSuggestions();
+    if(suggs.find(s=>s.tmdbId==item.tmdbId&&s.email===currentEmail)){ showToast('Tu as déjà suggéré ce contenu !'); return; }
+    const rem=getCooldownRem();
+    pendingSuggest=item;
+    openSuggestConfirmModal(item,rem);
+}
+function openSuggestConfirmModal(item,cdMs) {
+    document.getElementById('scc-poster').src=item.poster;
+    document.getElementById('scc-title').textContent=item.title;
+    document.getElementById('scc-meta').textContent=(item.type==='film'?'🎬 Film':'📺 Série')+(item.year?' • '+item.year:'');
+    const modal=document.getElementById('suggest-confirm-modal');
+    const btn=document.getElementById('btn-confirm-submit');
+    modal.querySelector('.cooldown-info')?.remove();
+    if(cdMs>0) {
+        btn.disabled=true; btn.style.opacity='.35';
+        const cdDiv=document.createElement('div');
+        cdDiv.className='cooldown-info';
+        cdDiv.innerHTML=`⏱ Prochaine suggestion dans : <span id="cd-timer">${fmtCd(cdMs)}</span>`;
+        modal.querySelector('.confirm-modal-card').appendChild(cdDiv);
+        if(cooldownInterval) clearInterval(cooldownInterval);
+        cooldownInterval=setInterval(()=>{
+            const r=getCooldownRem();
+            const el=document.getElementById('cd-timer'); if(el) el.textContent=fmtCd(r);
+            if(r<=0){ clearInterval(cooldownInterval); btn.disabled=false; btn.style.opacity='1'; cdDiv.remove(); }
+        },1000);
+    } else { btn.disabled=false; btn.style.opacity='1'; if(cooldownInterval){clearInterval(cooldownInterval);cooldownInterval=null;} }
+    modal.classList.add('open');
+}
+function closeSuggestModal() {
+    document.getElementById('suggest-confirm-modal').classList.remove('open');
+    if(cooldownInterval){clearInterval(cooldownInterval);cooldownInterval=null;}
+    pendingSuggest=null;
+}
+function confirmSuggestion() {
+    if(!pendingSuggest) return;
+    const item=pendingSuggest;
+    const suggs=getSuggestions();
+    if(suggs.find(s=>s.tmdbId==item.tmdbId&&s.email===currentEmail)){ showToast('Déjà suggéré !'); closeSuggestModal(); return; }
+    const acc=JSON.parse(localStorage.getItem(`account_${currentEmail}`)||'{}');
+    const pseudo=acc.username||currentEmail.split('@')[0];
+    suggs.push({ id:Date.now(), tmdbId:item.tmdbId, type:item.type, cat:item.type, title:item.title, year:item.year, poster:item.poster, pseudo, email:currentEmail, date:Date.now(), status:'pending' });
+    saveSuggestions(suggs);
+    if(!isAdmin()) setCooldownTime();
+    closeSuggestModal();
+    renderSuggestionsPage();
+    renderBadges();
+    searchSuggestContent();
+    showToast('✦ Suggestion soumise avec succès !');
+}
+function renderSuggestionsPage() {
+    const suggs=getSuggestions();
+    const ok=suggs.filter(s=>s.status==='ok');
+    const soon=suggs.filter(s=>s.status==='soon');
+    const no=suggs.filter(s=>s.status==='no');
+    const pending=suggs.filter(s=>s.status==='pending');
+    document.getElementById('suggest-section-ok').style.display='none';
+    const secSoon=document.getElementById('suggest-section-soon'); secSoon.style.display=soon.length?'block':'none';
+    document.getElementById('suggest-list-soon').innerHTML=soon.map(s=>buildMiniCard(s,'soon')).join('');
+    const secNo=document.getElementById('suggest-section-no'); secNo.style.display=no.length?'block':'none';
+    document.getElementById('suggest-list-no').innerHTML=no.map(s=>buildMiniCard(s,'no')).join('');
+    const listP=document.getElementById('suggest-list-pending');
+    listP.innerHTML=pending.length?pending.map(buildSuggestCard).join(''):`<p class="empty-msg">Aucune suggestion en attente.</p>`;
+}
+function buildSuggestCard(s) {
+    const sym=s.status==='ok'?'✓':s.status==='soon'?'⏳':s.status==='no'?'✕':'💬';
+    const cls=s.status==='ok'?'ok':s.status==='soon'?'soon':s.status==='no'?'no':'pending';
+    return `<div class="suggest-item-card"><div class="si-badge ${cls}">${sym}</div><img src="${s.poster}" alt="${esc(s.title)}" loading="lazy"><div class="si-title">${esc(s.title)}</div><div class="si-pseudo">${s.cat==='film'?'🎬':'📺'} Par ${esc(s.pseudo)}</div></div>`;
+}
+function buildMiniCard(s,st) {
+    const sym=st==='soon'?'⏳':'✕'; const cls=st==='soon'?'soon':'no';
+    return `<div class="suggest-mini-card"><div class="si-badge ${cls}" style="width:22px;height:22px;font-size:.6rem;">${sym}</div><img src="${s.poster}" alt="${esc(s.title)}" loading="lazy"><div class="smc-title">${esc(s.title)}</div></div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  ADMIN
+// ═══════════════════════════════════════════════════════
+function openAdminPanel() {
+    if(!isAdmin()) return;
+    renderAdminPanel();
+    navTo('view-home','view-admin','flex');
+}
+function setAdminFilter(f,btn) {
+    adminFilter=f;
+    document.querySelectorAll('.admin-f-tab').forEach(t=>t.classList.remove('active'));
+    if(btn) btn.classList.add('active');
+    renderAdminSuggestionsList();
+}
+function filterAdminSuggestions() { renderAdminSuggestionsList(); }
+function renderAdminPanel() {
+    const suggs=getSuggestions();
+    const reviews=JSON.parse(localStorage.getItem('mm_reviews')||'[]');
+    document.getElementById('stat-total').textContent=suggs.length;
+    document.getElementById('stat-pending').textContent=suggs.filter(s=>s.status==='pending').length;
+    document.getElementById('stat-ok').textContent=suggs.filter(s=>s.status==='ok').length;
+    document.getElementById('stat-soon').textContent=suggs.filter(s=>s.status==='soon').length;
+    document.getElementById('stat-no').textContent=suggs.filter(s=>s.status==='no').length;
+    document.getElementById('stat-reviews').textContent=reviews.length;
+    renderAdminSuggestionsList();
+}
+function renderAdminSuggestionsList() {
+    const suggs=getSuggestions();
+    const container=document.getElementById('admin-suggestions-list');
+    if(!container) return;
+    let filtered=adminFilter==='all'?suggs:suggs.filter(s=>s.status===adminFilter);
+    const q=(document.getElementById('admin-filter-input')?.value||'').trim().toLowerCase();
+    if(q) filtered=filtered.filter(s=>s.title.toLowerCase().includes(q)||(s.pseudo||'').toLowerCase().includes(q)||(s.status||'').toLowerCase().includes(q));
+    if(!suggs.length){ container.innerHTML='<p style="color:var(--muted);font-size:.82rem;">Aucune suggestion.</p>'; return; }
+    if(!filtered.length){ container.innerHTML='<p style="color:var(--muted);font-size:.82rem;">Aucun résultat.</p>'; return; }
+    container.innerHTML='';
+    filtered.slice().reverse().forEach(s=>{
+        const row=document.createElement('div'); row.className='admin-suggest-row'; row.id=`arow-${s.id}`;
+        const d=new Date(s.date).toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'});
+        const cat=s.cat==='film'?'🎬 Film':s.cat==='serie'?'📺 Série':'⛩ Anime';
+        const sb=s.status==='ok'?'<span style="background:var(--green);color:#000;padding:2px 7px;border-radius:10px;font-size:.6rem;font-weight:900;">DISPO</span>':s.status==='soon'?'<span style="background:#ff9500;color:#000;padding:2px 7px;border-radius:10px;font-size:.6rem;font-weight:900;">BIENTÔT</span>':s.status==='no'?'<span style="background:var(--red);color:#fff;padding:2px 7px;border-radius:10px;font-size:.6rem;font-weight:900;">NON DISPO</span>':'<span style="background:rgba(255,255,255,.1);color:#aaa;padding:2px 7px;border-radius:10px;font-size:.6rem;font-weight:900;">ATTENTE</span>';
+        row.innerHTML=`<img src="${s.poster}" alt=""><div class="asi-info"><div class="asi-title">${esc(s.title)} ${sb}</div><div class="asi-meta">${cat} • ${s.year||'?'} • ${d}</div><div class="asi-pseudo">💬 ${esc(s.pseudo)}</div></div><div class="asi-btns"><button class="btn-asi btn-asi-ok ${s.status==='ok'?'active':''}" onclick="setStatus(${s.id},'ok')">✓</button><button class="btn-asi btn-asi-soon ${s.status==='soon'?'active':''}" onclick="setStatus(${s.id},'soon')">⏳</button><button class="btn-asi btn-asi-no ${s.status==='no'?'active':''}" onclick="setStatus(${s.id},'no')">✕</button></div>`;
+        container.appendChild(row);
+    });
+}
+function setStatus(id,status) {
+    const suggs=getSuggestions();
+    const idx=suggs.findIndex(s=>s.id===id); if(idx<0) return;
+    const prev=suggs[idx].status;
+    suggs[idx].status=status;
+    saveSuggestions(suggs);
+    if(status==='ok'&&prev!=='ok') {
+        addNotification({ type:'available', title:suggs[idx].title, poster:suggs[idx].poster, message:'🎬 Ce contenu est maintenant disponible sur Multivers Mine !' });
+    }
+    renderAdminSuggestionsList();
+    renderBadges();
+    showToast('✦ Statut mis à jour !');
+}
+function sendAdminNotif() {
+    if(!isAdmin()) return;
+    const title=document.getElementById('admin-notif-title').value.trim();
+    const msg=document.getElementById('admin-notif-msg').value.trim();
+    if(!title||!msg){ showToast('⚠ Remplissez le titre et le message !'); return; }
+    addNotification({ type:'admin', title, poster:null, message:'📢 '+msg });
+    document.getElementById('admin-notif-title').value='';
+    document.getElementById('admin-notif-msg').value='';
+    showToast('✦ Notification envoyée !');
+}
+
+// ═══════════════════════════════════════════════════════
+//  NOTIFICATIONS
+// ═══════════════════════════════════════════════════════
+function getNotifs() {
+    let all=JSON.parse(localStorage.getItem('mm_notifications')||'[]');
+    const now=Date.now();
+    all=all.filter(n=>(now-n.timestamp)<NOTIF_TTL);
+    localStorage.setItem('mm_notifications',JSON.stringify(all));
+    return all;
+}
+function addNotification(n) {
+    const notifs=getNotifs();
+    n.id=Date.now()+Math.random(); n.read=false; n.timestamp=Date.now();
+    notifs.unshift(n);
+    localStorage.setItem('mm_notifications',JSON.stringify(notifs));
+    renderNotifBell(); renderNotifPanel();
+}
+function renderNotifBell() {
+    const notifs=getNotifs();
+    const unread=notifs.filter(n=>!n.read).length;
+    const dot=document.getElementById('notif-dot');
+    const cnt=document.getElementById('notif-count-txt');
+    if(dot) dot.classList.toggle('on',unread>0);
+    if(cnt) cnt.textContent=unread>0?unread:'';
+}
+function renderNotifPanel() {
+    const notifs=getNotifs();
+    const list=document.getElementById('notif-list');
+    if(!list) return;
+    if(!notifs.length){ list.innerHTML='<div class="notif-empty">Aucune notification</div>'; return; }
+    list.innerHTML=notifs.map(n=>{
+        const ago=timeAgo(n.timestamp);
+        const imgH=n.poster?`<img src="${n.poster}" alt="">`:`<div style="width:34px;height:48px;background:rgba(255,183,0,.12);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;">${n.type==='admin'?'📢':'🎬'}</div>`;
+        const mc=n.type==='admin'?'var(--gold)':'var(--green)';
+        return `<div class="notif-item${n.read?'':' unread'}" onclick="markRead('${n.id}')">${imgH}<div class="notif-item-body"><div class="notif-item-title">${esc(n.title)}</div><div class="notif-item-msg" style="color:${mc};">${esc(n.message)}</div><div class="notif-item-date">⏱ ${ago}</div></div></div>`;
+    }).join('');
+}
+function markRead(id) {
+    const notifs=getNotifs();
+    const n=notifs.find(x=>String(x.id)===String(id)); if(n) n.read=true;
+    localStorage.setItem('mm_notifications',JSON.stringify(notifs));
+    renderNotifBell(); renderNotifPanel();
+}
+function markNotifsRead() {
+    const notifs=getNotifs();
+    notifs.forEach(n=>n.read=true);
+    localStorage.setItem('mm_notifications',JSON.stringify(notifs));
+    renderNotifBell();
+}
+function clearAllNotifs() {
+    localStorage.setItem('mm_notifications',JSON.stringify([]));
+    renderNotifBell(); renderNotifPanel();
+}
+function timeAgo(ts) {
+    const d=Date.now()-ts, m=Math.floor(d/60000);
+    if(m<1) return "À l'instant";
+    if(m<60) return `Il y a ${m} min`;
+    const h=Math.floor(m/60);
+    if(h<24) return `Il y a ${h}h`;
+    return `Il y a ${Math.floor(h/24)}j`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════════════════
+function fmtSec(t) {
+    const h=Math.floor(t/3600), m=Math.floor((t%3600)/60), s=Math.floor(t%60);
+    let o=''; if(h>0) o+=h+':'; o+=(m<10&&h>0?'0':'')+m+':'; o+=(s<10?'0':'')+s; return o;
+}
+function esc(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function showToast(msg) {
+    const t=document.createElement('div'); t.className='toast'; t.textContent=msg;
+    document.body.appendChild(t);
+    setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .4s'; setTimeout(()=>t.remove(),400); },2400);
+}
+</script>
+</body>
+</html>
